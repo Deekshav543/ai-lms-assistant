@@ -23,7 +23,7 @@ def call_api(model_key, payload):
     try:
         resp = requests.post(MODELS[model_key], headers=HEADERS, json=payload, timeout=30)
         if resp.status_code == 503:
-            return None, "⏳ Model is loading, please wait 20 seconds and try again."
+            return None, "⏳ Model is loading — please wait 20 seconds and try again."
         if resp.status_code == 401:
             return None, "❌ Invalid HF Token. Check your Space secret HF_TOKEN."
         if not resp.ok:
@@ -40,14 +40,12 @@ def analyze_sentiment(text):
     if not text.strip():
         return "⚠️ Please enter some text."
     data, err = call_api("sentiment", {"inputs": text})
-    if err:
-        return err
+    if err: return err
     result = data[0][0] if isinstance(data[0], list) else data[0]
     label  = result["label"]
     score  = round(result["score"] * 100, 1)
     emoji  = "🟢" if label == "POSITIVE" else "🔴"
     return f"{emoji} **{label}**\n\nConfidence: {score}%"
-
 
 def summarize_text(text):
     if not text.strip():
@@ -58,41 +56,32 @@ def summarize_text(text):
         "inputs": text,
         "parameters": {"max_length": 120, "min_length": 30, "do_sample": False}
     })
-    if err:
-        return err
+    if err: return err
     return f"📝 **Summary:**\n\n{data[0]['summary_text']}"
-
 
 def answer_question(context, question):
     if not context.strip() or not question.strip():
         return "⚠️ Please provide both a context paragraph and a question."
-    data, err = call_api("qa", {
-        "inputs": {"question": question, "context": context}
-    })
-    if err:
-        return err
+    data, err = call_api("qa", {"inputs": {"question": question, "context": context}})
+    if err: return err
     answer = data.get("answer", "")
     score  = round(data.get("score", 0) * 100, 1)
     if not answer.strip():
         return "❓ No clear answer found. Try rephrasing."
     return f"💡 **Answer:** {answer}\n\nConfidence: {score}%"
 
-
 def translate_text(text):
     if not text.strip():
         return "⚠️ Please enter some text."
     data, err = call_api("translate", {"inputs": text})
-    if err:
-        return err
+    if err: return err
     return f"🇫🇷 **French Translation:**\n\n{data[0]['translation_text']}"
-
 
 def detect_emotion(text):
     if not text.strip():
         return "⚠️ Please enter some text."
     data, err = call_api("emotion", {"inputs": text})
-    if err:
-        return err
+    if err: return err
     results  = data[0] if isinstance(data[0], list) else data
     sorted_e = sorted(results, key=lambda x: x["score"], reverse=True)
     emoji_map = {
@@ -108,190 +97,328 @@ def detect_emotion(text):
         output += f"\n{em} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
     return output
 
-
 # ── CSS ───────────────────────────────────────────────────────────────────────
 css = """
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body, .gradio-container {
-    background: #0a0a0f !important;
-    font-family: 'Space Grotesk', sans-serif !important;
+    background: #f8f9fb !important;
+    font-family: 'Inter', sans-serif !important;
+    color: #1a1a2e !important;
 }
 
-/* ── Fix: give the container enough horizontal padding so nothing clips ── */
 .gradio-container {
-    max-width: 960px !important;
+    max-width: 860px !important;
     margin: 0 auto !important;
-    padding: 24px 40px !important;
+    padding: 32px 28px !important;
 }
 
-.app-header {
+/* ── Header ── */
+.hero {
     text-align: center;
-    padding: 40px 20px 32px;
-    border-bottom: 1px solid #1e1e2e;
-    margin-bottom: 32px;
+    padding: 48px 24px 40px;
+    margin-bottom: 40px;
+    border-bottom: 1px solid #e5e7eb;
 }
 
-.app-title {
-    font-size: 2.4rem;
+.hero-badge {
+    display: inline-block;
+    background: #f0f4ff;
+    color: #4f46e5;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid #e0e7ff;
+}
+
+.hero-title {
+    font-size: 2.8rem;
     font-weight: 700;
-    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.5px;
-    margin-bottom: 8px;
+    color: #0f172a;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    margin-bottom: 12px;
 }
 
-.app-subtitle { color: #6b7280; font-size: 0.95rem; }
-
-.tab-nav {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
-    border-radius: 12px !important;
-    padding: 4px !important;
+.hero-title span {
+    color: #4f46e5;
 }
 
-.tab-nav button {
-    border-radius: 8px !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.85rem !important;
-    color: #6b7280 !important;
-    padding: 8px 14px !important;
-    border: none !important;
-    background: transparent !important;
-    transition: all 0.2s ease !important;
+.hero-subtitle {
+    color: #64748b;
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.6;
 }
 
-.tab-nav button.selected {
-    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
-    color: #fff !important;
+/* ── Section cards ── */
+.tool-section {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 28px 28px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
 }
 
-/* ── Fix: textarea and input padding so text isn't hidden behind left edge ── */
-.gr-textbox, textarea, input[type="text"] {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
+.tool-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.tool-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.icon-sentiment  { background: #fef3c7; }
+.icon-summarize  { background: #dbeafe; }
+.icon-qa         { background: #dcfce7; }
+.icon-translate  { background: #ede9fe; }
+.icon-emotion    { background: #fce7f3; }
+
+.tool-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.tool-desc {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+/* ── Inputs ── */
+.gradio-container textarea,
+.gradio-container input[type="text"] {
+    background: #f8f9fb !important;
+    border: 1.5px solid #e2e8f0 !important;
     border-radius: 10px !important;
-    color: #e2e8f0 !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 0.9rem !important;
-    padding: 12px 16px 12px 16px !important;
+    color: #0f172a !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1rem !important;
+    padding: 14px 16px !important;
+    transition: border-color 0.2s !important;
+    width: 100% !important;
 }
 
-textarea:focus, input[type="text"]:focus {
-    border-color: #7c3aed !important;
+.gradio-container textarea:focus,
+.gradio-container input[type="text"]:focus {
+    border-color: #4f46e5 !important;
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1) !important;
 }
 
-label span {
-    color: #9ca3af !important;
-    font-size: 0.8rem !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.5px !important;
+/* ── Labels ── */
+.gradio-container label span,
+.gradio-container .gr-block label {
+    color: #374151 !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.3px !important;
     text-transform: uppercase !important;
+    margin-bottom: 6px !important;
+    display: block !important;
 }
 
-button.primary {
-    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
+/* ── Buttons ── */
+.gradio-container button.primary {
+    background: #4f46e5 !important;
     border: none !important;
     border-radius: 10px !important;
     color: #fff !important;
-    font-family: 'Space Grotesk', sans-serif !important;
+    font-family: 'Inter', sans-serif !important;
     font-weight: 600 !important;
-    font-size: 0.9rem !important;
-    padding: 12px 24px !important;
+    font-size: 1rem !important;
+    padding: 14px 28px !important;
+    cursor: pointer !important;
+    transition: background 0.2s, transform 0.1s !important;
+    letter-spacing: 0.2px !important;
+}
+
+.gradio-container button.primary:hover {
+    background: #4338ca !important;
+    transform: translateY(-1px) !important;
+}
+
+.gradio-container button.secondary {
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    color: #64748b !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 1rem !important;
+    padding: 14px 28px !important;
     cursor: pointer !important;
 }
 
-button.secondary {
-    background: #1e1e2e !important;
-    border: 1px solid #2d2d3d !important;
-    border-radius: 10px !important;
-    color: #9ca3af !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.9rem !important;
+.gradio-container button.secondary:hover {
+    border-color: #cbd5e1 !important;
+    color: #374151 !important;
 }
 
-/* ── Fix: output markdown box left padding ── */
-.gr-markdown, .prose {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
+/* ── Output boxes ── */
+.gradio-container .gr-markdown,
+.gradio-container .prose {
+    background: #f8f9fb !important;
+    border: 1.5px solid #e2e8f0 !important;
     border-radius: 10px !important;
-    padding: 16px 16px 16px 20px !important;
-    color: #e2e8f0 !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 0.92rem !important;
-    line-height: 1.7 !important;
-    min-height: 80px;
+    padding: 16px 20px !important;
+    color: #0f172a !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1rem !important;
+    line-height: 1.75 !important;
+    min-height: 72px !important;
     overflow: visible !important;
 }
 
-/* ── Fix: ensure tab content panels don't clip ── */
-.tabitem { overflow: visible !important; padding: 8px 0 !important; }
+/* ── Divider ── */
+.section-divider {
+    border: none;
+    border-top: 1px solid #f1f5f9;
+    margin: 8px 0 20px;
+}
+
+/* ── Footer ── */
+.footer {
+    text-align: center;
+    padding: 32px 0 8px;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 16px;
+}
 """
 
 # ── UI ────────────────────────────────────────────────────────────────────────
-with gr.Blocks(css=css, title="🎓 AI Assistant") as demo:
+with gr.Blocks(css=css, title="AI Assistant") as demo:
 
+    # ── Hero Header ──
     gr.HTML("""
-    <div class="app-header">
-        <div class="app-title">🎓 AI Assistant</div>
-        <div class="app-subtitle">5 powerful AI tools — sentiment · summarization · Q&A · translation · emotion</div>
+    <div class="hero">
+        <div class="hero-badge">✦ Powered by Hugging Face</div>
+        <div class="hero-title">AI <span>Assistant</span></div>
+        <div class="hero-subtitle">
+            5 professional AI tools in one place —<br>
+            analyze, summarize, answer, translate, and detect emotions.
+        </div>
     </div>
     """)
 
-    with gr.Tabs():
-
-        with gr.Tab("😊 Sentiment"):
-            gr.Markdown("### Sentiment Analysis\nDetect whether text is **positive** or **negative**.")
-            s_in  = gr.Textbox(lines=4, placeholder="Type any sentence, review, or feedback…", label="Your Text")
-            s_out = gr.Markdown(label="Result")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[s_in, s_out])
-                gr.Button("Analyze →", variant="primary").click(analyze_sentiment, s_in, s_out)
-
-        with gr.Tab("📝 Summarize"):
-            gr.Markdown("### Text Summarization\nPaste a long paragraph and get a **concise summary**.")
-            sm_in  = gr.Textbox(lines=7, placeholder="Paste a long paragraph (30+ words)…", label="Long Text")
-            sm_out = gr.Markdown(label="Summary")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[sm_in, sm_out])
-                gr.Button("Summarize →", variant="primary").click(summarize_text, sm_in, sm_out)
-
-        with gr.Tab("💡 Q&A"):
-            gr.Markdown("### Question Answering\nPaste a paragraph and ask a question from it.")
-            qa_ctx = gr.Textbox(lines=5, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
-            qa_q   = gr.Textbox(lines=2, placeholder="What do you want to know?", label="Your Question")
-            qa_out = gr.Markdown(label="Answer")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", "", ""), outputs=[qa_ctx, qa_q, qa_out])
-                gr.Button("Find Answer →", variant="primary").click(answer_question, [qa_ctx, qa_q], qa_out)
-
-        with gr.Tab("🌐 Translate"):
-            gr.Markdown("### English → French Translation")
-            t_in  = gr.Textbox(lines=4, placeholder="Type your English text here…", label="English Text")
-            t_out = gr.Markdown(label="French Translation")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[t_in, t_out])
-                gr.Button("Translate →", variant="primary").click(translate_text, t_in, t_out)
-
-        with gr.Tab("🎭 Emotions"):
-            gr.Markdown("### Emotion Detection\nDetect **7 emotions** — joy, sadness, anger, fear, surprise, disgust, neutral.")
-            e_in  = gr.Textbox(lines=4, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
-            e_out = gr.Markdown(label="Emotion Breakdown")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[e_in, e_out])
-                gr.Button("Detect Emotion →", variant="primary").click(detect_emotion, e_in, e_out)
-
+    # ── 1. Sentiment ──────────────────────────────────────────────────────────
     gr.HTML("""
-    <div style="text-align:center;padding:24px 0 8px;color:#374151;font-size:0.8rem;">
-        Built with 🤗 Inference API · Gradio · by Deekshav543
+    <div class="tool-section">
+        <div class="tool-header">
+            <div class="tool-icon icon-sentiment">😊</div>
+            <div>
+                <div class="tool-title">Sentiment Analysis</div>
+                <div class="tool-desc">Detect whether your text is positive or negative</div>
+            </div>
+        </div>
+    """)
+    s_in  = gr.Textbox(lines=3, placeholder="Type any sentence, review, or feedback…", label="Your Text")
+    s_out = gr.Markdown(label="Result")
+    with gr.Row():
+        gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[s_in, s_out])
+        gr.Button("Analyze →", variant="primary").click(analyze_sentiment, s_in, s_out)
+    gr.HTML("</div>")
+
+    # ── 2. Summarize ──────────────────────────────────────────────────────────
+    gr.HTML("""
+    <div class="tool-section">
+        <div class="tool-header">
+            <div class="tool-icon icon-summarize">📝</div>
+            <div>
+                <div class="tool-title">Text Summarization</div>
+                <div class="tool-desc">Compress long paragraphs into a concise summary</div>
+            </div>
+        </div>
+    """)
+    sm_in  = gr.Textbox(lines=5, placeholder="Paste a long paragraph or article (30+ words)…", label="Long Text")
+    sm_out = gr.Markdown(label="Summary")
+    with gr.Row():
+        gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[sm_in, sm_out])
+        gr.Button("Summarize →", variant="primary").click(summarize_text, sm_in, sm_out)
+    gr.HTML("</div>")
+
+    # ── 3. Q&A ────────────────────────────────────────────────────────────────
+    gr.HTML("""
+    <div class="tool-section">
+        <div class="tool-header">
+            <div class="tool-icon icon-qa">💡</div>
+            <div>
+                <div class="tool-title">Question Answering</div>
+                <div class="tool-desc">Ask any question based on a paragraph you provide</div>
+            </div>
+        </div>
+    """)
+    qa_ctx = gr.Textbox(lines=4, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
+    qa_q   = gr.Textbox(lines=2, placeholder="What do you want to know from the paragraph?", label="Your Question")
+    qa_out = gr.Markdown(label="Answer")
+    with gr.Row():
+        gr.Button("Clear", variant="secondary").click(lambda: ("", "", ""), outputs=[qa_ctx, qa_q, qa_out])
+        gr.Button("Find Answer →", variant="primary").click(answer_question, [qa_ctx, qa_q], qa_out)
+    gr.HTML("</div>")
+
+    # ── 4. Translate ──────────────────────────────────────────────────────────
+    gr.HTML("""
+    <div class="tool-section">
+        <div class="tool-header">
+            <div class="tool-icon icon-translate">🌐</div>
+            <div>
+                <div class="tool-title">English → French Translation</div>
+                <div class="tool-desc">Instantly translate any English text to French</div>
+            </div>
+        </div>
+    """)
+    t_in  = gr.Textbox(lines=3, placeholder="Type your English text here…", label="English Text")
+    t_out = gr.Markdown(label="French Translation")
+    with gr.Row():
+        gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[t_in, t_out])
+        gr.Button("Translate →", variant="primary").click(translate_text, t_in, t_out)
+    gr.HTML("</div>")
+
+    # ── 5. Emotions ───────────────────────────────────────────────────────────
+    gr.HTML("""
+    <div class="tool-section">
+        <div class="tool-header">
+            <div class="tool-icon icon-emotion">🎭</div>
+            <div>
+                <div class="tool-title">Emotion Detection</div>
+                <div class="tool-desc">Detect 7 emotions — joy, sadness, anger, fear, surprise, disgust, neutral</div>
+            </div>
+        </div>
+    """)
+    e_in  = gr.Textbox(lines=3, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
+    e_out = gr.Markdown(label="Emotion Breakdown")
+    with gr.Row():
+        gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[e_in, e_out])
+        gr.Button("Detect Emotion →", variant="primary").click(detect_emotion, e_in, e_out)
+    gr.HTML("</div>")
+
+    # ── Footer ────────────────────────────────────────────────────────────────
+    gr.HTML("""
+    <div class="footer">
+        Built with 🤗 Hugging Face Inference API · Gradio · by Deekshav543
     </div>
     """)
 
