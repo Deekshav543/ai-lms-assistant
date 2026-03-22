@@ -9,192 +9,381 @@ HEADERS  = {
     "Content-Type": "application/json",
 }
 
-# ✅ Updated to new HF router URL
-API_BASE = "https://router.huggingface.co/hf-inference/models"
+# Using Mistral-7B — best free chat model on HF
+API_URL = "https://router.huggingface.co/hf-inference/models/mistralai/Mistral-7B-Instruct-v0.3/v1/chat/completions"
 
-MODELS = {
-    "sentiment" : f"{API_BASE}/distilbert-base-uncased-finetuned-sst-2-english",
-    "summarize" : f"{API_BASE}/facebook/bart-large-cnn",
-    "qa"        : f"{API_BASE}/deepset/roberta-base-squad2",
-    "translate" : f"{API_BASE}/Helsinki-NLP/opus-mt-en-fr",
-    "emotion"   : f"{API_BASE}/j-hartmann/emotion-english-distilroberta-base",
-}
+SYSTEM_PROMPT = """You are a helpful, smart, and friendly AI assistant. 
+Answer questions clearly and concisely. 
+If you don't know something, say so honestly.
+Be conversational and engaging."""
 
-def call_api(model_key, payload):
+def chat(message, history):
+    if not message.strip():
+        return "", history
+
+    # Build messages array with full history
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for user_msg, assistant_msg in history:
+        messages.append({"role": "user",      "content": user_msg})
+        messages.append({"role": "assistant", "content": assistant_msg})
+    messages.append({"role": "user", "content": message})
+
     try:
-        resp = requests.post(MODELS[model_key], headers=HEADERS, json=payload, timeout=30)
+        resp = requests.post(
+            API_URL,
+            headers=HEADERS,
+            json={
+                "model"      : "mistralai/Mistral-7B-Instruct-v0.3",
+                "messages"   : messages,
+                "max_tokens" : 1024,
+                "temperature": 0.7,
+            },
+            timeout=60,
+        )
+
         if resp.status_code == 503:
-            return None, "⏳ Model is loading, please wait 20 seconds and try again."
-        if resp.status_code == 401:
-            return None, "❌ Invalid HF Token. Check your Space secret HF_TOKEN."
-        if not resp.ok:
-            return None, f"❌ API Error {resp.status_code}: {resp.text}"
-        return resp.json(), None
+            reply = "⏳ Model is loading, please wait a moment and try again."
+        elif resp.status_code == 401:
+            reply = "❌ Invalid HF Token. Please check your Space secret HF_TOKEN."
+        elif not resp.ok:
+            reply = f"❌ API Error {resp.status_code}: {resp.text}"
+        else:
+            data  = resp.json()
+            reply = data["choices"][0]["message"]["content"].strip()
+
     except requests.exceptions.Timeout:
-        return None, "⏱️ Request timed out. Please try again."
+        reply = "⏱️ Request timed out. Please try again."
     except Exception as e:
-        return None, f"❌ Error: {str(e)}"
+        reply = f"❌ Error: {str(e)}"
 
-# ── Feature Functions ─────────────────────────────────────────────────────────
-
-def analyze_sentiment(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
-    data, err = call_api("sentiment", {"inputs": text})
-    if err:
-        return err
-    result = data[0][0] if isinstance(data[0], list) else data[0]
-    label  = result["label"]
-    score  = round(result["score"] * 100, 1)
-    emoji  = "🟢" if label == "POSITIVE" else "🔴"
-    return f"{emoji} **{label}**\n\nConfidence: {score}%"
+    history.append((message, reply))
+    return "", history
 
 
-def summarize_text(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
-    if len(text.split()) < 30:
-        return "⚠️ Please enter at least 30 words."
-    data, err = call_api("summarize", {
-        "inputs": text,
-        "parameters": {"max_length": 120, "min_length": 30, "do_sample": False}
-    })
-    if err:
-        return err
-    return f"📝 **Summary:**\n\n{data[0]['summary_text']}"
-
-
-def answer_question(context, question):
-    if not context.strip() or not question.strip():
-        return "⚠️ Please provide both a context paragraph and a question."
-    data, err = call_api("qa", {
-        "inputs": {"question": question, "context": context}
-    })
-    if err:
-        return err
-    answer = data.get("answer", "")
-    score  = round(data.get("score", 0) * 100, 1)
-    if not answer.strip():
-        return "❓ No clear answer found. Try rephrasing."
-    return f"💡 **Answer:** {answer}\n\nConfidence: {score}%"
-
-
-def translate_text(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
-    data, err = call_api("translate", {"inputs": text})
-    if err:
-        return err
-    return f"🇫🇷 **French Translation:**\n\n{data[0]['translation_text']}"
-
-
-def detect_emotion(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
-    data, err = call_api("emotion", {"inputs": text})
-    if err:
-        return err
-    results  = data[0] if isinstance(data[0], list) else data
-    sorted_e = sorted(results, key=lambda x: x["score"], reverse=True)
-    emoji_map = {
-        "joy": "😄", "sadness": "😢", "anger": "😠",
-        "fear": "😨", "surprise": "😲", "disgust": "🤢", "neutral": "😐",
-    }
-    top    = sorted_e[0]
-    t_emo  = emoji_map.get(top["label"].lower(), "🎭")
-    output = f"{t_emo} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
-    for e in sorted_e:
-        bar = "█" * int(e["score"] * 20) + "░" * (20 - int(e["score"] * 20))
-        em  = emoji_map.get(e["label"].lower(), "🎭")
-        output += f"\n{em} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
-    return output
+def clear_chat():
+    return [], []
 
 
 # ── CSS ───────────────────────────────────────────────────────────────────────
 css = """
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
-* { box-sizing: border-box; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
 body, .gradio-container {
-    background: #0a0a0f !important;
-    font-family: 'Space Grotesk', sans-serif !important;
+    background: #0d0d0d !important;
+    font-family: 'Inter', sans-serif !important;
+    color: #e8e8e8 !important;
 }
-.gradio-container { max-width: 900px !important; margin: 0 auto !important; padding: 24px !important; }
-.app-header { text-align: center; padding: 40px 20px 32px; border-bottom: 1px solid #1e1e2e; margin-bottom: 32px; }
-.app-title {
-    font-size: 2.4rem; font-weight: 700;
-    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text; letter-spacing: -0.5px; margin-bottom: 8px;
+
+.gradio-container {
+    max-width: 820px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    min-height: 100vh !important;
 }
-.app-subtitle { color: #6b7280; font-size: 0.95rem; }
-.tab-nav { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 12px !important; padding: 4px !important; }
-.tab-nav button { border-radius: 8px !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.85rem !important; color: #6b7280 !important; padding: 8px 14px !important; border: none !important; background: transparent !important; transition: all 0.2s ease !important; }
-.tab-nav button.selected { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; color: #fff !important; }
-.gr-textbox, textarea, input[type="text"] { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.9rem !important; padding: 12px 14px !important; }
-textarea:focus, input[type="text"]:focus { border-color: #7c3aed !important; outline: none !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important; }
-label span { color: #9ca3af !important; font-size: 0.8rem !important; font-weight: 500 !important; letter-spacing: 0.5px !important; text-transform: uppercase !important; }
-button.primary { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; border: none !important; border-radius: 10px !important; color: #fff !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 600 !important; font-size: 0.9rem !important; padding: 12px 24px !important; cursor: pointer !important; }
-button.secondary { background: #1e1e2e !important; border: 1px solid #2d2d3d !important; border-radius: 10px !important; color: #9ca3af !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.9rem !important; }
-.gr-markdown, .prose { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; padding: 16px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.92rem !important; line-height: 1.7 !important; min-height: 80px; }
+
+/* ── Header ── */
+.chat-header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid #1f1f1f;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #0d0d0d;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.chat-logo {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #10a37f, #1a7f64);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+}
+
+.chat-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.3px;
+}
+
+.chat-subtitle {
+    font-size: 0.75rem;
+    color: #555;
+    margin-top: 2px;
+}
+
+/* ── Chatbot bubbles ── */
+.chatbot {
+    background: transparent !important;
+    border: none !important;
+    padding: 16px 32px !important;
+    min-height: 480px !important;
+    max-height: 560px !important;
+    overflow-y: auto !important;
+}
+
+/* User bubble */
+.chatbot .message.user {
+    background: #1a1a2e !important;
+    border: 1px solid #2a2a4a !important;
+    border-radius: 18px 18px 4px 18px !important;
+    color: #e8e8ff !important;
+    padding: 12px 18px !important;
+    max-width: 75% !important;
+    margin-left: auto !important;
+    margin-bottom: 12px !important;
+    font-size: 0.92rem !important;
+    line-height: 1.6 !important;
+}
+
+/* Bot bubble */
+.chatbot .message.bot {
+    background: #141414 !important;
+    border: 1px solid #222 !important;
+    border-radius: 18px 18px 18px 4px !important;
+    color: #e8e8e8 !important;
+    padding: 12px 18px !important;
+    max-width: 85% !important;
+    margin-right: auto !important;
+    margin-bottom: 12px !important;
+    font-size: 0.92rem !important;
+    line-height: 1.6 !important;
+}
+
+/* Avatar icons */
+.chatbot .message.user::before  { display: none !important; }
+.chatbot .message.bot::before   { display: none !important; }
+
+/* ── Input area ── */
+.input-area {
+    padding: 16px 32px 24px;
+    background: #0d0d0d;
+    border-top: 1px solid #1a1a1a;
+    position: sticky;
+    bottom: 0;
+}
+
+.input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: 16px;
+    padding: 8px 8px 8px 16px;
+    transition: border-color 0.2s;
+}
+
+.input-row:focus-within {
+    border-color: #10a37f !important;
+    box-shadow: 0 0 0 3px rgba(16,163,127,0.1) !important;
+}
+
+textarea, .gr-textbox textarea {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #e8e8e8 !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.92rem !important;
+    resize: none !important;
+    padding: 6px 0 !important;
+    line-height: 1.5 !important;
+    flex: 1 !important;
+    width: 100% !important;
+}
+
+textarea::placeholder { color: #444 !important; }
+
+/* ── Buttons ── */
+button.primary, #send-btn {
+    background: #10a37f !important;
+    border: none !important;
+    border-radius: 10px !important;
+    color: #fff !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    padding: 10px 20px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    transition: background 0.2s ease !important;
+    min-width: 80px !important;
+}
+
+button.primary:hover { background: #0d8f6f !important; }
+
+button.secondary, #clear-btn {
+    background: transparent !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 10px !important;
+    color: #666 !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 0.85rem !important;
+    padding: 8px 16px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+button.secondary:hover {
+    border-color: #444 !important;
+    color: #aaa !important;
+}
+
+/* ── Footer hint ── */
+.chat-footer {
+    text-align: center;
+    padding: 10px 0 4px;
+    color: #333;
+    font-size: 0.75rem;
+    letter-spacing: 0.2px;
+}
+
+/* ── Welcome message area ── */
+.welcome-box {
+    text-align: center;
+    padding: 48px 32px 32px;
+    color: #444;
+}
+
+.welcome-box h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 10px;
+}
+
+.welcome-box p {
+    font-size: 0.9rem;
+    color: #555;
+    max-width: 400px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+}
+
+.suggestion-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.chip {
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.chip:hover {
+    border-color: #10a37f;
+    color: #10a37f;
+    background: rgba(16,163,127,0.05);
+}
+
+/* scrollbar */
+.chatbot::-webkit-scrollbar { width: 4px; }
+.chatbot::-webkit-scrollbar-track { background: transparent; }
+.chatbot::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+
+/* hide gradio label on chatbot */
+.chatbot > .label { display: none !important; }
 """
 
 # ── UI ────────────────────────────────────────────────────────────────────────
-with gr.Blocks(css=css, title="🎓 AI LMS Assistant") as demo:
+with gr.Blocks(css=css, title="AI Chat Assistant") as demo:
 
     gr.HTML("""
-    <div class="app-header">
-        <div class="app-title">🎓 AI LMS Assistant</div>
-        <div class="app-subtitle">5 powerful AI tools — sentiment · summarization · Q&A · translation · emotion</div>
+    <div class="chat-header">
+        <div class="chat-logo">🤖</div>
+        <div>
+            <div class="chat-title">AI Chat Assistant</div>
+            <div class="chat-subtitle">Powered by Mistral-7B · HF Inference API</div>
+        </div>
     </div>
     """)
 
-    with gr.Tabs():
-
-        with gr.Tab("😊 Sentiment"):
-            gr.Markdown("### Sentiment Analysis\nDetect whether text is **positive** or **negative**.")
-            s_in  = gr.Textbox(lines=4, placeholder="Type any sentence, review, or feedback…", label="Your Text")
-            s_out = gr.Markdown(label="Result")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[s_in, s_out])
-                gr.Button("Analyze →", variant="primary").click(analyze_sentiment, s_in, s_out)
-
-        with gr.Tab("📝 Summarize"):
-            gr.Markdown("### Text Summarization\nPaste a long paragraph and get a **concise summary**.")
-            sm_in  = gr.Textbox(lines=7, placeholder="Paste a long paragraph (30+ words)…", label="Long Text")
-            sm_out = gr.Markdown(label="Summary")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[sm_in, sm_out])
-                gr.Button("Summarize →", variant="primary").click(summarize_text, sm_in, sm_out)
-
-        with gr.Tab("💡 Q&A"):
-            gr.Markdown("### Question Answering\nPaste a paragraph and ask a question from it.")
-            qa_ctx = gr.Textbox(lines=5, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
-            qa_q   = gr.Textbox(lines=2, placeholder="What do you want to know?", label="Your Question")
-            qa_out = gr.Markdown(label="Answer")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", "", ""), outputs=[qa_ctx, qa_q, qa_out])
-                gr.Button("Find Answer →", variant="primary").click(answer_question, [qa_ctx, qa_q], qa_out)
-
-        with gr.Tab("🌐 Translate"):
-            gr.Markdown("### English → French Translation")
-            t_in  = gr.Textbox(lines=4, placeholder="Type your English text here…", label="English Text")
-            t_out = gr.Markdown(label="French Translation")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[t_in, t_out])
-                gr.Button("Translate →", variant="primary").click(translate_text, t_in, t_out)
-
-        with gr.Tab("🎭 Emotions"):
-            gr.Markdown("### Emotion Detection\nDetect **7 emotions** — joy, sadness, anger, fear, surprise, disgust, neutral.")
-            e_in  = gr.Textbox(lines=4, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
-            e_out = gr.Markdown(label="Emotion Breakdown")
-            with gr.Row():
-                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[e_in, e_out])
-                gr.Button("Detect Emotion →", variant="primary").click(detect_emotion, e_in, e_out)
-
-    gr.HTML("""
-    <div style="text-align:center;padding:24px 0 8px;color:#374151;font-size:0.8rem;">
-        Built with 🤗 Inference API · Gradio · by Deekshav543
+    # Welcome screen shown before first message
+    welcome = gr.HTML("""
+    <div class="welcome-box">
+        <h2>How can I help you?</h2>
+        <p>Ask me anything — I can explain concepts, write code, summarize topics, answer questions, and much more.</p>
+        <div class="suggestion-chips">
+            <div class="chip">💡 Explain machine learning</div>
+            <div class="chip">🐍 Write a Python function</div>
+            <div class="chip">📝 Summarize a topic</div>
+            <div class="chip">🔍 Answer a question</div>
+        </div>
     </div>
-    """)
+    """, visible=True)
+
+    chatbot = gr.Chatbot(
+        value=[],
+        elem_classes=["chatbot"],
+        show_label=False,
+        bubble_full_width=False,
+        height=520,
+    )
+
+    with gr.Column(elem_classes=["input-area"]):
+        with gr.Row(elem_classes=["input-row"]):
+            msg = gr.Textbox(
+                placeholder="Message AI Assistant…",
+                show_label=False,
+                lines=1,
+                max_lines=6,
+                scale=9,
+                container=False,
+            )
+            send_btn = gr.Button("Send ↑", variant="primary", scale=1, elem_id="send-btn")
+
+        with gr.Row():
+            clear_btn = gr.Button("🗑️ Clear chat", variant="secondary", elem_id="clear-btn")
+
+        gr.HTML('<div class="chat-footer">AI can make mistakes. Verify important information.</div>')
+
+    # ── State & Events ─────────────────────────────────────────────────────────
+    state = gr.State([])
+
+    def on_submit(message, history):
+        if not message.strip():
+            return "", history, gr.update(visible=True)
+        empty, new_history = chat(message, history)
+        show_welcome = len(new_history) == 0
+        return empty, new_history, gr.update(visible=show_welcome)
+
+    def on_clear():
+        return [], [], gr.update(visible=True)
+
+    send_btn.click(
+        on_submit,
+        inputs=[msg, state],
+        outputs=[msg, chatbot, welcome],
+    )
+
+    msg.submit(
+        on_submit,
+        inputs=[msg, state],
+        outputs=[msg, chatbot, welcome],
+    )
+
+    clear_btn.click(
+        on_clear,
+        outputs=[state, chatbot, welcome],
+    )
 
 demo.launch()
