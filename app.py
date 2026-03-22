@@ -4,26 +4,29 @@ import gradio as gr
 
 # ── API Setup ─────────────────────────────────────────────────────────────────
 HF_TOKEN = os.environ.get("HF_TOKEN", "")
-HEADERS  = {"Authorization": f"Bearer {HF_TOKEN}"}
+HEADERS  = {
+    "Authorization": f"Bearer {HF_TOKEN}",
+    "Content-Type": "application/json",
+}
 
-API_BASE = "https://api-inference.huggingface.co/models"
+# ✅ Updated to new HF router URL
+API_BASE = "https://router.huggingface.co/hf-inference/models"
 
 MODELS = {
-    "sentiment"  : f"{API_BASE}/distilbert-base-uncased-finetuned-sst-2-english",
-    "summarize"  : f"{API_BASE}/facebook/bart-large-cnn",
-    "qa"         : f"{API_BASE}/deepset/roberta-base-squad2",
-    "translate"  : f"{API_BASE}/Helsinki-NLP/opus-mt-en-fr",
-    "emotion"    : f"{API_BASE}/j-hartmann/emotion-english-distilroberta-base",
+    "sentiment" : f"{API_BASE}/distilbert-base-uncased-finetuned-sst-2-english",
+    "summarize" : f"{API_BASE}/facebook/bart-large-cnn",
+    "qa"        : f"{API_BASE}/deepset/roberta-base-squad2",
+    "translate" : f"{API_BASE}/Helsinki-NLP/opus-mt-en-fr",
+    "emotion"   : f"{API_BASE}/j-hartmann/emotion-english-distilroberta-base",
 }
 
 def call_api(model_key, payload):
-    """Call HF Inference API and return JSON result."""
     try:
         resp = requests.post(MODELS[model_key], headers=HEADERS, json=payload, timeout=30)
         if resp.status_code == 503:
-            return None, "⏳ Model is loading on HF servers, please wait 20 seconds and try again."
+            return None, "⏳ Model is loading, please wait 20 seconds and try again."
         if resp.status_code == 401:
-            return None, "❌ Invalid HF Token. Please check your Space secret HF_TOKEN."
+            return None, "❌ Invalid HF Token. Check your Space secret HF_TOKEN."
         if not resp.ok:
             return None, f"❌ API Error {resp.status_code}: {resp.text}"
         return resp.json(), None
