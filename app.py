@@ -34,11 +34,8 @@ def call_api(model_key, payload):
     except Exception as e:
         return None, f"❌ Error: {str(e)}"
 
-# ── Feature Functions ─────────────────────────────────────────────────────────
-
 def analyze_sentiment(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
+    if not text.strip(): return "⚠️ Please enter some text."
     data, err = call_api("sentiment", {"inputs": text})
     if err: return err
     result = data[0][0] if isinstance(data[0], list) else data[0]
@@ -48,10 +45,8 @@ def analyze_sentiment(text):
     return f"{emoji} **{label}**\n\nConfidence: {score}%"
 
 def summarize_text(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
-    if len(text.split()) < 30:
-        return "⚠️ Please enter at least 30 words."
+    if not text.strip(): return "⚠️ Please enter some text."
+    if len(text.split()) < 30: return "⚠️ Please enter at least 30 words."
     data, err = call_api("summarize", {
         "inputs": text,
         "parameters": {"max_length": 120, "min_length": 30, "do_sample": False}
@@ -66,28 +61,22 @@ def answer_question(context, question):
     if err: return err
     answer = data.get("answer", "")
     score  = round(data.get("score", 0) * 100, 1)
-    if not answer.strip():
-        return "❓ No clear answer found. Try rephrasing."
+    if not answer.strip(): return "❓ No clear answer found. Try rephrasing."
     return f"💡 **Answer:** {answer}\n\nConfidence: {score}%"
 
 def translate_text(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
+    if not text.strip(): return "⚠️ Please enter some text."
     data, err = call_api("translate", {"inputs": text})
     if err: return err
     return f"🇫🇷 **French Translation:**\n\n{data[0]['translation_text']}"
 
 def detect_emotion(text):
-    if not text.strip():
-        return "⚠️ Please enter some text."
+    if not text.strip(): return "⚠️ Please enter some text."
     data, err = call_api("emotion", {"inputs": text})
     if err: return err
     results  = data[0] if isinstance(data[0], list) else data
     sorted_e = sorted(results, key=lambda x: x["score"], reverse=True)
-    emoji_map = {
-        "joy": "😄", "sadness": "😢", "anger": "😠",
-        "fear": "😨", "surprise": "😲", "disgust": "🤢", "neutral": "😐",
-    }
+    emoji_map = {"joy":"😄","sadness":"😢","anger":"😠","fear":"😨","surprise":"😲","disgust":"🤢","neutral":"😐"}
     top    = sorted_e[0]
     t_emo  = emoji_map.get(top["label"].lower(), "🎭")
     output = f"{t_emo} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
@@ -101,240 +90,232 @@ def detect_emotion(text):
 css = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; }
 
-body, .gradio-container {
-    background: #f8f9fb !important;
+/* Force entire page to dark */
+html, body {
+    background: #0d0d0d !important;
+    color: #f1f1f1 !important;
     font-family: 'Inter', sans-serif !important;
-    color: #1a1a2e !important;
 }
 
 .gradio-container {
-    max-width: 860px !important;
+    background: #0d0d0d !important;
+    max-width: 820px !important;
     margin: 0 auto !important;
-    padding: 32px 28px !important;
+    padding: 32px 24px !important;
+    font-family: 'Inter', sans-serif !important;
 }
 
-/* ── Header ── */
+/* Hide gradio default title */
+h1.title { display: none !important; }
+
+/* ── Hero ── */
 .hero {
     text-align: center;
-    padding: 48px 24px 40px;
-    margin-bottom: 40px;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 52px 20px 44px;
+    margin-bottom: 36px;
 }
 
-.hero-badge {
+.hero-tag {
     display: inline-block;
-    background: #f0f4ff;
-    color: #4f46e5;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 1px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 2px;
     text-transform: uppercase;
-    padding: 6px 14px;
+    color: #818cf8;
+    background: rgba(99,102,241,0.12);
+    border: 1px solid rgba(99,102,241,0.25);
+    padding: 5px 14px;
     border-radius: 100px;
-    margin-bottom: 20px;
-    border: 1px solid #e0e7ff;
+    margin-bottom: 22px;
 }
 
 .hero-title {
-    font-size: 2.8rem;
+    font-size: 3rem;
     font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -1px;
-    line-height: 1.2;
-    margin-bottom: 12px;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    color: #ffffff;
+    margin-bottom: 14px;
 }
 
-.hero-title span {
-    color: #4f46e5;
+.hero-title .accent { color: #818cf8; }
+
+.hero-sub {
+    font-size: 1rem;
+    color: #6b7280;
+    line-height: 1.65;
+    max-width: 480px;
+    margin: 0 auto;
 }
 
-.hero-subtitle {
-    color: #64748b;
-    font-size: 1.05rem;
-    font-weight: 400;
-    line-height: 1.6;
+/* ── Tool Cards ── */
+.card {
+    background: #161616 !important;
+    border: 1px solid #262626 !important;
+    border-radius: 16px !important;
+    padding: 28px 24px 24px !important;
+    margin-bottom: 20px !important;
 }
 
-/* ── Section cards ── */
-.tool-section {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    padding: 28px 28px 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-}
-
-.tool-header {
+.card-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #1f1f1f;
 }
 
-.tool-icon {
-    width: 44px;
-    height: 44px;
+.card-icon {
+    width: 46px;
+    height: 46px;
     border-radius: 12px;
+    font-size: 1.4rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.3rem;
     flex-shrink: 0;
 }
 
-.icon-sentiment  { background: #fef3c7; }
-.icon-summarize  { background: #dbeafe; }
-.icon-qa         { background: #dcfce7; }
-.icon-translate  { background: #ede9fe; }
-.icon-emotion    { background: #fce7f3; }
+.c1 { background: rgba(251,191,36,0.15); }
+.c2 { background: rgba(59,130,246,0.15); }
+.c3 { background: rgba(52,211,153,0.15); }
+.c4 { background: rgba(167,139,250,0.15); }
+.c5 { background: rgba(244,114,182,0.15); }
 
-.tool-title {
-    font-size: 1.15rem;
+.card-label {
+    font-size: 1.05rem;
     font-weight: 600;
-    color: #0f172a;
+    color: #f9fafb;
+    margin-bottom: 3px;
 }
 
-.tool-desc {
-    font-size: 0.875rem;
-    color: #64748b;
-    margin-top: 2px;
+.card-desc {
+    font-size: 0.82rem;
+    color: #6b7280;
 }
 
 /* ── Inputs ── */
 .gradio-container textarea,
 .gradio-container input[type="text"] {
-    background: #f8f9fb !important;
-    border: 1.5px solid #e2e8f0 !important;
+    background: #1a1a1a !important;
+    border: 1px solid #2a2a2a !important;
     border-radius: 10px !important;
-    color: #0f172a !important;
+    color: #f1f5f9 !important;
     font-family: 'Inter', sans-serif !important;
-    font-size: 1rem !important;
+    font-size: 0.97rem !important;
     padding: 14px 16px !important;
+    line-height: 1.6 !important;
     transition: border-color 0.2s !important;
     width: 100% !important;
+    resize: vertical !important;
 }
 
 .gradio-container textarea:focus,
 .gradio-container input[type="text"]:focus {
-    border-color: #4f46e5 !important;
+    border-color: #6366f1 !important;
     outline: none !important;
-    background: #ffffff !important;
-    box-shadow: 0 0 0 3px rgba(79,70,229,0.1) !important;
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12) !important;
 }
 
 /* ── Labels ── */
-.gradio-container label span,
-.gradio-container .gr-block label {
-    color: #374151 !important;
-    font-size: 0.85rem !important;
+.gradio-container label span {
+    color: #9ca3af !important;
+    font-size: 0.75rem !important;
     font-weight: 600 !important;
-    letter-spacing: 0.3px !important;
+    letter-spacing: 0.8px !important;
     text-transform: uppercase !important;
-    margin-bottom: 6px !important;
-    display: block !important;
 }
 
 /* ── Buttons ── */
 .gradio-container button.primary {
-    background: #4f46e5 !important;
+    background: #6366f1 !important;
     border: none !important;
     border-radius: 10px !important;
     color: #fff !important;
     font-family: 'Inter', sans-serif !important;
     font-weight: 600 !important;
-    font-size: 1rem !important;
-    padding: 14px 28px !important;
+    font-size: 0.97rem !important;
+    padding: 13px 26px !important;
     cursor: pointer !important;
     transition: background 0.2s, transform 0.1s !important;
-    letter-spacing: 0.2px !important;
 }
 
 .gradio-container button.primary:hover {
-    background: #4338ca !important;
+    background: #4f46e5 !important;
     transform: translateY(-1px) !important;
 }
 
 .gradio-container button.secondary {
-    background: #ffffff !important;
-    border: 1.5px solid #e2e8f0 !important;
+    background: #1f1f1f !important;
+    border: 1px solid #303030 !important;
     border-radius: 10px !important;
-    color: #64748b !important;
+    color: #9ca3af !important;
     font-family: 'Inter', sans-serif !important;
     font-weight: 500 !important;
-    font-size: 1rem !important;
-    padding: 14px 28px !important;
+    font-size: 0.97rem !important;
+    padding: 13px 26px !important;
     cursor: pointer !important;
+    transition: border-color 0.2s !important;
 }
 
 .gradio-container button.secondary:hover {
-    border-color: #cbd5e1 !important;
-    color: #374151 !important;
+    border-color: #4a4a4a !important;
+    color: #d1d5db !important;
 }
 
 /* ── Output boxes ── */
 .gradio-container .gr-markdown,
 .gradio-container .prose {
-    background: #f8f9fb !important;
-    border: 1.5px solid #e2e8f0 !important;
+    background: #1a1a1a !important;
+    border: 1px solid #2a2a2a !important;
     border-radius: 10px !important;
     padding: 16px 20px !important;
-    color: #0f172a !important;
+    color: #f1f5f9 !important;
     font-family: 'Inter', sans-serif !important;
-    font-size: 1rem !important;
+    font-size: 0.97rem !important;
     line-height: 1.75 !important;
     min-height: 72px !important;
     overflow: visible !important;
-}
-
-/* ── Divider ── */
-.section-divider {
-    border: none;
-    border-top: 1px solid #f1f5f9;
-    margin: 8px 0 20px;
+    white-space: pre-wrap !important;
 }
 
 /* ── Footer ── */
 .footer {
     text-align: center;
-    padding: 32px 0 8px;
-    color: #94a3b8;
-    font-size: 0.85rem;
-    border-top: 1px solid #e5e7eb;
-    margin-top: 16px;
+    padding: 28px 0 8px;
+    color: #3f3f3f;
+    font-size: 0.8rem;
+    border-top: 1px solid #1a1a1a;
+    margin-top: 12px;
 }
 """
 
 # ── UI ────────────────────────────────────────────────────────────────────────
-with gr.Blocks(css=css, title="AI Assistant") as demo:
+with gr.Blocks(css=css, title="AI Assistant", theme=gr.themes.Base()) as demo:
 
-    # ── Hero Header ──
     gr.HTML("""
     <div class="hero">
-        <div class="hero-badge">✦ Powered by Hugging Face</div>
-        <div class="hero-title">AI <span>Assistant</span></div>
-        <div class="hero-subtitle">
-            5 professional AI tools in one place —<br>
-            analyze, summarize, answer, translate, and detect emotions.
+        <div class="hero-tag">✦ Hugging Face Powered</div>
+        <div class="hero-title">AI <span class="accent">Assistant</span></div>
+        <div class="hero-sub">
+            5 professional AI tools in one place.<br>
+            Analyze, summarize, answer, translate, and detect emotions.
         </div>
     </div>
     """)
 
-    # ── 1. Sentiment ──────────────────────────────────────────────────────────
-    gr.HTML("""
-    <div class="tool-section">
-        <div class="tool-header">
-            <div class="tool-icon icon-sentiment">😊</div>
-            <div>
-                <div class="tool-title">Sentiment Analysis</div>
-                <div class="tool-desc">Detect whether your text is positive or negative</div>
-            </div>
+    # ── 1. Sentiment ─────────────────────────────────────────────────────
+    gr.HTML("""<div class="card">
+    <div class="card-header">
+        <div class="card-icon c1">😊</div>
+        <div>
+            <div class="card-label">Sentiment Analysis</div>
+            <div class="card-desc">Detect whether your text is positive or negative</div>
         </div>
-    """)
+    </div>""")
     s_in  = gr.Textbox(lines=3, placeholder="Type any sentence, review, or feedback…", label="Your Text")
     s_out = gr.Markdown(label="Result")
     with gr.Row():
@@ -342,17 +323,15 @@ with gr.Blocks(css=css, title="AI Assistant") as demo:
         gr.Button("Analyze →", variant="primary").click(analyze_sentiment, s_in, s_out)
     gr.HTML("</div>")
 
-    # ── 2. Summarize ──────────────────────────────────────────────────────────
-    gr.HTML("""
-    <div class="tool-section">
-        <div class="tool-header">
-            <div class="tool-icon icon-summarize">📝</div>
-            <div>
-                <div class="tool-title">Text Summarization</div>
-                <div class="tool-desc">Compress long paragraphs into a concise summary</div>
-            </div>
+    # ── 2. Summarize ─────────────────────────────────────────────────────
+    gr.HTML("""<div class="card">
+    <div class="card-header">
+        <div class="card-icon c2">📝</div>
+        <div>
+            <div class="card-label">Text Summarization</div>
+            <div class="card-desc">Compress long paragraphs into a concise summary</div>
         </div>
-    """)
+    </div>""")
     sm_in  = gr.Textbox(lines=5, placeholder="Paste a long paragraph or article (30+ words)…", label="Long Text")
     sm_out = gr.Markdown(label="Summary")
     with gr.Row():
@@ -360,17 +339,15 @@ with gr.Blocks(css=css, title="AI Assistant") as demo:
         gr.Button("Summarize →", variant="primary").click(summarize_text, sm_in, sm_out)
     gr.HTML("</div>")
 
-    # ── 3. Q&A ────────────────────────────────────────────────────────────────
-    gr.HTML("""
-    <div class="tool-section">
-        <div class="tool-header">
-            <div class="tool-icon icon-qa">💡</div>
-            <div>
-                <div class="tool-title">Question Answering</div>
-                <div class="tool-desc">Ask any question based on a paragraph you provide</div>
-            </div>
+    # ── 3. Q&A ───────────────────────────────────────────────────────────
+    gr.HTML("""<div class="card">
+    <div class="card-header">
+        <div class="card-icon c3">💡</div>
+        <div>
+            <div class="card-label">Question Answering</div>
+            <div class="card-desc">Ask a question based on any paragraph you provide</div>
         </div>
-    """)
+    </div>""")
     qa_ctx = gr.Textbox(lines=4, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
     qa_q   = gr.Textbox(lines=2, placeholder="What do you want to know from the paragraph?", label="Your Question")
     qa_out = gr.Markdown(label="Answer")
@@ -379,17 +356,15 @@ with gr.Blocks(css=css, title="AI Assistant") as demo:
         gr.Button("Find Answer →", variant="primary").click(answer_question, [qa_ctx, qa_q], qa_out)
     gr.HTML("</div>")
 
-    # ── 4. Translate ──────────────────────────────────────────────────────────
-    gr.HTML("""
-    <div class="tool-section">
-        <div class="tool-header">
-            <div class="tool-icon icon-translate">🌐</div>
-            <div>
-                <div class="tool-title">English → French Translation</div>
-                <div class="tool-desc">Instantly translate any English text to French</div>
-            </div>
+    # ── 4. Translate ─────────────────────────────────────────────────────
+    gr.HTML("""<div class="card">
+    <div class="card-header">
+        <div class="card-icon c4">🌐</div>
+        <div>
+            <div class="card-label">English → French Translation</div>
+            <div class="card-desc">Instantly translate any English text to French</div>
         </div>
-    """)
+    </div>""")
     t_in  = gr.Textbox(lines=3, placeholder="Type your English text here…", label="English Text")
     t_out = gr.Markdown(label="French Translation")
     with gr.Row():
@@ -397,17 +372,15 @@ with gr.Blocks(css=css, title="AI Assistant") as demo:
         gr.Button("Translate →", variant="primary").click(translate_text, t_in, t_out)
     gr.HTML("</div>")
 
-    # ── 5. Emotions ───────────────────────────────────────────────────────────
-    gr.HTML("""
-    <div class="tool-section">
-        <div class="tool-header">
-            <div class="tool-icon icon-emotion">🎭</div>
-            <div>
-                <div class="tool-title">Emotion Detection</div>
-                <div class="tool-desc">Detect 7 emotions — joy, sadness, anger, fear, surprise, disgust, neutral</div>
-            </div>
+    # ── 5. Emotions ──────────────────────────────────────────────────────
+    gr.HTML("""<div class="card">
+    <div class="card-header">
+        <div class="card-icon c5">🎭</div>
+        <div>
+            <div class="card-label">Emotion Detection</div>
+            <div class="card-desc">Detect 7 emotions — joy, sadness, anger, fear, surprise, disgust, neutral</div>
         </div>
-    """)
+    </div>""")
     e_in  = gr.Textbox(lines=3, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
     e_out = gr.Markdown(label="Emotion Breakdown")
     with gr.Row():
@@ -415,7 +388,6 @@ with gr.Blocks(css=css, title="AI Assistant") as demo:
         gr.Button("Detect Emotion →", variant="primary").click(detect_emotion, e_in, e_out)
     gr.HTML("</div>")
 
-    # ── Footer ────────────────────────────────────────────────────────────────
     gr.HTML("""
     <div class="footer">
         Built with 🤗 Hugging Face Inference API · Gradio · by Deekshav543
