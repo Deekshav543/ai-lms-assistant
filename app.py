@@ -64,557 +64,343 @@ def emotion(t):
 
 CSS = """
 /* ═════════════════════════════════════════════════════════════ */
-/* VIEWPORT & CONTAINER LOCK */
+/* ROOT & GLOBAL STYLES */
 /* ═════════════════════════════════════════════════════════════ */
+:root {
+    --bg-main: #0a0e1e;
+    --bg-surface: #0f1321;
+    --bg-input: #13192b;
+    --primary: #4facfe;
+    --secondary: #00f2fe;
+    --accent: rgba(79, 172, 254, 0.12);
+    --text-main: #e2e8f0;
+    --text-muted: #6b7280;
+    --text-bright: #ffffff;
+    --radius: 12px;
+}
 
-* { box-sizing: border-box; }
-
-html, body {
-    height: 100vh !important;
-    max-height: 100vh !important;
-    width: 100vw !important;
+body {
+    background: var(--bg-main) !important;
+    font-family: 'Inter', -apple-system, sans-serif !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
-    background: #0a0e1e !important;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }
 
 .gradio-container {
-    height: 100vh !important;
-    max-height: 100vh !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    gap: 0 !important;
-    border-radius: 0 !important;
-    background: #0a0e1e !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
+    max-width: 1200px !important;
+    margin: 0 auto !important;
+    background: var(--bg-main) !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 20px !important;
+    min-height: 100vh;
 }
 
-.gradio-container > .main,
-.gradio-container > .main > .wrap {
-    height: 100% !important;
-    max-height: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    gap: 0 !important;
-    overflow: hidden !important;
-    width: 100% !important;
-}
-
-footer, .footer, .footer-wrap, .gradio-footer,
-footer.svelte-1ax1toq, .svelte-1ax1toq.footer { 
-    display: none !important; 
-}
+/* Hide Footer */
+footer { display: none !important; }
 
 /* ═════════════════════════════════════════════════════════════ */
-/* HEADER */
+/* HEADER AREA */
 /* ═════════════════════════════════════════════════════════════ */
-
 #app-header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 24px;
-    background: #0f1321;
-    border-bottom: 1px solid rgba(79, 172, 254, 0.12);
-    flex-shrink: 0;
-    height: 48px;
-    width: 100%;
+    gap: 12px;
+    padding: 16px 24px;
+    background: var(--bg-surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 #hdr-icon {
-    width: 24px;
-    height: 24px;
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-    border-radius: 4px;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.9rem;
-    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.2);
-    flex-shrink: 0;
+    font-size: 1.2rem;
+    box-shadow: 0 0 15px rgba(79, 172, 254, 0.3);
 }
 
 #hdr-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: -0.3px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-bright);
+    letter-spacing: -0.5px;
 }
 
 #hdr-title span {
-    background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+    background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    background-clip: text;
 }
 
 /* ═════════════════════════════════════════════════════════════ */
-/* TABS */
+/* TABS STYLING */
 /* ═════════════════════════════════════════════════════════════ */
-
 .tabs {
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important;
-    max-height: 100% !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: var(--radius) !important;
+    background: var(--bg-surface) !important;
     overflow: hidden !important;
-    gap: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .tab-nav {
-    display: flex !important;
-    gap: 4px !important;
-    padding: 8px 24px !important;
-    background: #0f1321 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-    border-radius: 0 !important;
-    margin: 0 !important;
-    flex-shrink: 0 !important;
-    height: auto !important;
-    align-items: center !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scrollbar-width: none !important;
+    background: var(--bg-surface) !important;
+    border-bottom: 1px solid var(--accent) !important;
+    padding: 10px 20px !important;
+    gap: 8px !important;
 }
 
-.tab-nav::-webkit-scrollbar { display: none !important; }
-
 .tab-nav button {
-    border-radius: 5px !important;
-    font-family: inherit !important;
-    font-weight: 500 !important;
-    font-size: 0.8rem !important;
-    color: #6b7280 !important;
-    padding: 6px 14px !important;
-    border: none !important;
-    background: transparent !important;
-    transition: all 0.2s !important;
-    cursor: pointer !important;
-    white-space: nowrap !important;
-    height: 32px !important;
-    flex-shrink: 0 !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    color: var(--text-muted) !important;
+    padding: 8px 16px !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    border: 1px solid transparent !important;
 }
 
 .tab-nav button:hover {
-    color: #d1d5db !important;
-    background: rgba(79, 172, 254, 0.08) !important;
-}
-
-.tab-nav button.selected {
-    color: #fff !important;
-    background: rgba(79, 172, 254, 0.15) !important;
-    border-bottom: 2px solid #4facfe !important;
-}
-
-/* ═════════════════════════════════════════════════════════════ */
-/* TAB CONTENT WRAPPER */
-/* ═════════════════════════════════════════════════════════════ */
-
-.tabitem {
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 12px 24px !important;
-    gap: 8px !important;
-    overflow: hidden !important;
-    min-height: 0 !important;
-    height: 100% !important;
-    width: 100% !important;
-}
-
-.tab-content {
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    gap: 8px !important;
-    min-height: 0 !important;
-    width: 100% !important;
-}
-
-/* ═════════════════════════════════════════════════════════════ */
-/* TOOL LABEL */
-/* ═════════════════════════════════════════════════════════════ */
-
-.tool-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-    padding: 0 0 6px 0;
-}
-
-.tool-label-icon { font-size: 1rem; }
-.tool-label-name { font-size: 0.85rem; font-weight: 600; color: #4facfe; }
-.tool-label-desc { font-size: 0.7rem; color: #4b5563; }
-
-/* ═════════════════════════════════════════════════════════════ */
-/* MAIN CONTENT ROW - 60/40 SPLIT */
-/* ═════════════════════════════════════════════════════════════ */
-
-.content-row {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 16px !important;
-    flex: 1 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    width: 100% !important;
-    align-items: stretch !important;
-}
-
-.input-col {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-.output-col {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-/* ═════════════════════════════════════════════════════════════ */
-/* TEXTBOX & INPUT */
-/* ═════════════════════════════════════════════════════════════ */
-
-.gradio-container textarea,
-.gradio-container input[type=text] {
-    background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.12) !important;
-    border-radius: 6px !important;
-    color: #e2e8f0 !important;
-    font-family: inherit !important;
-    font-size: 0.83rem !important;
-    padding: 10px 12px !important;
-    line-height: 1.5 !important;
-    resize: none !important;
-    width: 100% !important;
-    transition: border-color 0.2s, box-shadow 0.2s !important;
-    flex: 1 !important;
-    min-height: 0 !important;
-}
-
-.gradio-container textarea:focus,
-.gradio-container input[type=text]:focus {
-    border-color: #4facfe !important;
-    outline: none !important;
-    box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1) !important;
-}
-
-.gradio-container textarea::placeholder,
-.gradio-container input[type=text]::placeholder {
-    color: #374151 !important;
-    font-size: 0.8rem !important;
-}
-
-/* ═════════════════════════════════════════════════════════════ */
-/* LABELS */
-/* ═════════════════════════════════════════════════════════════ */
-
-.gradio-container label {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 !important;
-    min-height: 0 !important;
-    gap: 6px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.gradio-container label span {
-    color: #6b7280 !important;
-    font-size: 0.72rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.5px !important;
-    text-transform: uppercase !important;
-}
-
-/* ═════════════════════════════════════════════════════════════ */
-/* BUTTONS */
-/* ═════════════════════════════════════════════════════════════ */
-
-.button-row {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 8px !important;
-    flex-shrink: 0 !important;
-    width: 100% !important;
-    align-items: center !important;
-    height: auto !important;
-}
-
-.gradio-container button.primary,
-.gradio-container button.primary-btn {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
-    border: none !important;
-    border-radius: 6px !important;
-    color: #fff !important;
-    font-family: inherit !important;
-    font-weight: 600 !important;
-    font-size: 0.78rem !important;
-    padding: 8px 16px !important;
-    cursor: pointer !important;
-    transition: opacity 0.2s, transform 0.15s !important;
-    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.25) !important;
-    white-space: nowrap !important;
-    flex: 1 !important;
-    height: 34px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.gradio-container button.primary:hover,
-.gradio-container button.primary-btn:hover {
-    opacity: 0.9 !important;
-    transform: translateY(-1px) !important;
-}
-
-.gradio-container button.secondary {
-    background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.15) !important;
-    border-radius: 6px !important;
-    color: #9ca3af !important;
-    font-family: inherit !important;
-    font-weight: 500 !important;
-    font-size: 0.78rem !important;
-    padding: 8px 14px !important;
-    cursor: pointer !important;
-    transition: all 0.2s !important;
-    white-space: nowrap !important;
-    flex: 1 !important;
-    height: 34px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.gradio-container button.secondary:hover {
-    border-color: rgba(79, 172, 254, 0.3) !important;
-    color: #e5e7eb !important;
+    color: var(--text-bright) !important;
     background: rgba(79, 172, 254, 0.05) !important;
 }
 
-/* ═════════════════════════════════════════════════════════════ */
-/* OUTPUT / MARKDOWN */
-/* ═════════════════════════════════════════════════════════════ */
-
-.gradio-container .gr-markdown,
-.gradio-container .prose {
-    background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.12) !important;
-    border-radius: 6px !important;
-    padding: 12px 14px !important;
-    color: #cbd5e1 !important;
-    font-family: inherit !important;
-    font-size: 0.83rem !important;
-    line-height: 1.6 !important;
-    flex: 1 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
-    min-height: 0 !important;
-    width: 100% !important;
-}
-
-.gradio-container .gr-markdown::-webkit-scrollbar {
-    width: 4px;
-}
-
-.gradio-container .gr-markdown::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.gradio-container .gr-markdown::-webkit-scrollbar-thumb {
-    background: rgba(79, 172, 254, 0.2);
-    border-radius: 3px;
-}
-
-.gradio-container .gr-markdown::-webkit-scrollbar-thumb:hover {
-    background: rgba(79, 172, 254, 0.35);
+.tab-nav button.selected {
+    color: var(--text-bright) !important;
+    background: rgba(79, 172, 254, 0.1) !important;
+    border: 1px solid var(--primary) !important;
 }
 
 /* ═════════════════════════════════════════════════════════════ */
-/* BLOCK & FORM CLEANUP */
+/* CONTENT LAYOUT */
 /* ═════════════════════════════════════════════════════════════ */
-
-.gradio-container .block {
+.tabitem {
+    padding: 24px !important;
     background: transparent !important;
+}
+
+.tool-label {
+    margin-bottom: 20px;
+}
+
+.tool-label-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.tool-label-desc {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-left: 8px;
+}
+
+/* Grid layout for Input/Output */
+.content-row {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr !important;
+    gap: 24px !important;
+    align-items: start !important;
+}
+
+@media (max-width: 768px) {
+    .content-row {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ═════════════════════════════════════════════════════════════ */
+/* COMPONENTS */
+/* ═════════════════════════════════════════════════════════════ */
+.gradio-container textarea {
+    background: var(--bg-input) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: 8px !important;
+    color: var(--text-main) !important;
+    padding: 14px !important;
+    font-size: 0.95rem !important;
+    transition: all 0.2s !important;
+}
+
+.gradio-container textarea:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 2px rgba(79, 172, 254, 0.2) !important;
+}
+
+/* Results Area */
+.output-box {
+    background: var(--bg-input) !important;
+    border: 1px solid var(--accent) !important;
+    border-radius: 8px !important;
+    padding: 20px !important;
+    min-height: 200px;
+    height: 100%;
+}
+
+/* Buttons */
+.button-row {
+    display: flex !important;
+    gap: 12px !important;
+    margin-top: 16px;
+}
+
+.primary-btn {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%) !important;
+    color: white !important;
     border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
+    padding: 12px 24px !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    flex: 2 !important;
+    transition: all 0.2s !important;
 }
 
-.gradio-container .column {
-    gap: 8px !important;
-    margin: 0 !important;
-    padding: 0 !important;
+.primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
 }
 
-.gradio-container .form {
-    gap: 8px !important;
+.secondary-btn {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: var(--text-muted) !important;
+    border: 1px solid var(--accent) !important;
+    padding: 12px 24px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
     flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    transition: all 0.2s !important;
 }
 
-.gradio-container .row {
-    gap: 8px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    align-items: stretch !important;
-    width: 100% !important;
-}
-
-.gradio-container .form > .row {
-    flex-shrink: 0 !important;
-    height: auto !important;
-}
-
-.gradio-container .textbox {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 !important;
-    min-height: 0 !important;
-    gap: 6px !important;
-    margin: 0 !important;
-    padding: 0 !important;
+.secondary-btn:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: var(--text-bright) !important;
 }
 """
 
 with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
     
-    gr.HTML("""<div id="app-header">
-        <div id="hdr-icon">🤖</div>
-        <div id="hdr-title">AI <span>Assistant</span></div>
-    </div>""")
+    with gr.Column(elem_id="main-container"):
+        gr.HTML("""<div id="app-header">
+            <div id="hdr-icon">🤖</div>
+            <div id="hdr-title">AI <span>Assistant</span></div>
+        </div>""")
 
-    with gr.Tabs():
-        
-        # ──── SENTIMENT ────
-        with gr.Tab("😊 Sentiment"):
-            with gr.Column(elem_classes="tabitem"):
-                gr.HTML("""<div class="tool-label">
-                    <span class="tool-label-icon">😊</span>
-                    <span class="tool-label-name">Sentiment Analysis</span>
-                    <span class="tool-label-desc">detect positive/negative tone</span>
-                </div>""")
-                
-                with gr.Row(elem_classes="content-row"):
-                    with gr.Column(scale=3, elem_classes="input-col"):
-                        s_in = gr.Textbox(lines=8, placeholder="Type any text to analyze...", label="Input", show_label=True)
-                        with gr.Row(elem_classes="button-row"):
-                            s_clr = gr.Button("Clear", variant="secondary")
-                            s_btn = gr.Button("Analyze", variant="primary")
-                    with gr.Column(scale=2, elem_classes="output-col"):
-                        s_out = gr.Markdown(value="_Results appear here_", label="Result")
-                
-                s_btn.click(sentiment, s_in, s_out)
-                s_clr.click(lambda: ("", "_Results appear here_"), outputs=[s_in, s_out])
+        with gr.Tabs(elem_classes="tabs"):
+            
+            # ──── SENTIMENT ────
+            with gr.Tab("😊 Sentiment"):
+                with gr.Column(elem_classes="tabitem"):
+                    gr.HTML("""<div class="tool-label">
+                        <span class="tool-label-icon">😊</span>
+                        <span class="tool-label-name">Sentiment Analysis</span>
+                        <span class="tool-label-desc">Identify the emotional tone of your text</span>
+                    </div>""")
+                    
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column():
+                            s_in = gr.Textbox(lines=8, placeholder="Type or paste text to analyze...", label="Input Text", show_label=False)
+                            with gr.Row(elem_classes="button-row"):
+                                s_clr = gr.Button("Clear", elem_classes="secondary-btn")
+                                s_btn = gr.Button("Analyze Tone", elem_classes="primary-btn")
+                        with gr.Column(elem_classes="output-box"):
+                            s_out = gr.Markdown(value="*Results will be displayed here*", label="Analysis Result")
+                    
+                    s_btn.click(sentiment, s_in, s_out)
+                    s_clr.click(lambda: ("", "*Results will be displayed here*"), outputs=[s_in, s_out])
 
-        # ──── SUMMARIZE ────
-        with gr.Tab("📝 Summarize"):
-            with gr.Column(elem_classes="tabitem"):
-                gr.HTML("""<div class="tool-label">
-                    <span class="tool-label-icon">📝</span>
-                    <span class="tool-label-name">Text Summarization</span>
-                    <span class="tool-label-desc">compress long content</span>
-                </div>""")
-                
-                with gr.Row(elem_classes="content-row"):
-                    with gr.Column(scale=3, elem_classes="input-col"):
-                        sm_in = gr.Textbox(lines=8, placeholder="Paste text (30+ words)...", label="Input", show_label=True)
-                        with gr.Row(elem_classes="button-row"):
-                            sm_clr = gr.Button("Clear", variant="secondary")
-                            sm_btn = gr.Button("Summarize", variant="primary")
-                    with gr.Column(scale=2, elem_classes="output-col"):
-                        sm_out = gr.Markdown(value="_Results appear here_", label="Summary")
-                
-                sm_btn.click(summarize, sm_in, sm_out)
-                sm_clr.click(lambda: ("", "_Results appear here_"), outputs=[sm_in, sm_out])
+            # ──── SUMMARIZE ────
+            with gr.Tab("📝 Summarize"):
+                with gr.Column(elem_classes="tabitem"):
+                    gr.HTML("""<div class="tool-label">
+                        <span class="tool-label-icon">📝</span>
+                        <span class="tool-label-name">Text Summarization</span>
+                        <span class="tool-label-desc">Get the key points from long articles</span>
+                    </div>""")
+                    
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column():
+                            sm_in = gr.Textbox(lines=8, placeholder="Paste text here (30+ words)...", label="Input Text", show_label=False)
+                            with gr.Row(elem_classes="button-row"):
+                                sm_clr = gr.Button("Clear", elem_classes="secondary-btn")
+                                sm_btn = gr.Button("Generate Summary", elem_classes="primary-btn")
+                        with gr.Column(elem_classes="output-box"):
+                            sm_out = gr.Markdown(value="*Summary will appear here*", label="Summary Result")
+                    
+                    sm_btn.click(summarize, sm_in, sm_out)
+                    sm_clr.click(lambda: ("", "*Summary will appear here*"), outputs=[sm_in, sm_out])
 
-        # ──── Q&A ────
-        with gr.Tab("💡 Q&A"):
-            with gr.Column(elem_classes="tabitem"):
-                gr.HTML("""<div class="tool-label">
-                    <span class="tool-label-icon">💡</span>
-                    <span class="tool-label-name">Question Answering</span>
-                    <span class="tool-label-desc">extract answers</span>
-                </div>""")
-                
-                with gr.Row(elem_classes="content-row"):
-                    with gr.Column(scale=3, elem_classes="input-col"):
-                        qa_ctx = gr.Textbox(lines=3, placeholder="Context paragraph...", label="Context", show_label=True)
-                        qa_q = gr.Textbox(lines=2, placeholder="Your question...", label="Question", show_label=True)
-                        with gr.Row(elem_classes="button-row"):
-                            qa_clr = gr.Button("Clear", variant="secondary")
-                            qa_btn = gr.Button("Find Answer", variant="primary")
-                    with gr.Column(scale=2, elem_classes="output-col"):
-                        qa_out = gr.Markdown(value="_Results appear here_", label="Answer")
-                
-                qa_btn.click(answer_q, [qa_ctx, qa_q], qa_out)
-                qa_clr.click(lambda: ("", "", "_Results appear here_"), outputs=[qa_ctx, qa_q, qa_out])
+            # ──── Q&A ────
+            with gr.Tab("💡 Q&A"):
+                with gr.Column(elem_classes="tabitem"):
+                    gr.HTML("""<div class="tool-label">
+                        <span class="tool-label-icon">💡</span>
+                        <span class="tool-label-name">Question Answering</span>
+                        <span class="tool-label-desc">Provide context and ask a question</span>
+                    </div>""")
+                    
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column():
+                            qa_ctx = gr.Textbox(lines=4, placeholder="Context (e.g., a paragraph from a book)...", label="Context")
+                            qa_q = gr.Textbox(lines=2, placeholder="What would you like to know?", label="Your Question")
+                            with gr.Row(elem_classes="button-row"):
+                                qa_clr = gr.Button("Clear", elem_classes="secondary-btn")
+                                qa_btn = gr.Button("Find Answer", elem_classes="primary-btn")
+                        with gr.Column(elem_classes="output-box"):
+                            qa_out = gr.Markdown(value="*Extracted answer will appear here*", label="Answer Result")
+                    
+                    qa_btn.click(answer_q, [qa_ctx, qa_q], qa_out)
+                    qa_clr.click(lambda: ("", "", "*Extracted answer will appear here*"), outputs=[qa_ctx, qa_q, qa_out])
 
-        # ──── TRANSLATE ────
-        with gr.Tab("🌐 Translate"):
-            with gr.Column(elem_classes="tabitem"):
-                gr.HTML("""<div class="tool-label">
-                    <span class="tool-label-icon">🌐</span>
-                    <span class="tool-label-name">Translation</span>
-                    <span class="tool-label-desc">English → French</span>
-                </div>""")
-                
-                with gr.Row(elem_classes="content-row"):
-                    with gr.Column(scale=3, elem_classes="input-col"):
-                        t_in = gr.Textbox(lines=8, placeholder="English text...", label="Input", show_label=True)
-                        with gr.Row(elem_classes="button-row"):
-                            t_clr = gr.Button("Clear", variant="secondary")
-                            t_btn = gr.Button("Translate", variant="primary")
-                    with gr.Column(scale=2, elem_classes="output-col"):
-                        t_out = gr.Markdown(value="_Results appear here_", label="French")
-                
-                t_btn.click(translate, t_in, t_out)
-                t_clr.click(lambda: ("", "_Results appear here_"), outputs=[t_in, t_out])
+            # ──── TRANSLATE ────
+            with gr.Tab("🌐 Translate"):
+                with gr.Column(elem_classes="tabitem"):
+                    gr.HTML("""<div class="tool-label">
+                        <span class="tool-label-icon">🌐</span>
+                        <span class="tool-label-name">Translation</span>
+                        <span class="tool-label-desc">Instant English to French translation</span>
+                    </div>""")
+                    
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column():
+                            t_in = gr.Textbox(lines=8, placeholder="Enter English text...", label="English Input", show_label=False)
+                            with gr.Row(elem_classes="button-row"):
+                                t_clr = gr.Button("Clear", elem_classes="secondary-btn")
+                                t_btn = gr.Button("Translate", elem_classes="primary-btn")
+                        with gr.Column(elem_classes="output-box"):
+                            t_out = gr.Markdown(value="*Translation will appear here*", label="French Output")
+                    
+                    t_btn.click(translate, t_in, t_out)
+                    t_clr.click(lambda: ("", "*Translation will appear here*"), outputs=[t_in, t_out])
 
-        # ──── EMOTION ────
-        with gr.Tab("🎭 Emotion"):
-            with gr.Column(elem_classes="tabitem"):
-                gr.HTML("""<div class="tool-label">
-                    <span class="tool-label-icon">🎭</span>
-                    <span class="tool-label-name">Emotion Detection</span>
-                    <span class="tool-label-desc">7 emotion classes</span>
-                </div>""")
-                
-                with gr.Row(elem_classes="content-row"):
-                    with gr.Column(scale=3, elem_classes="input-col"):
-                        e_in = gr.Textbox(lines=8, placeholder="Emotional text...", label="Input", show_label=True)
-                        with gr.Row(elem_classes="button-row"):
-                            e_clr = gr.Button("Clear", variant="secondary")
-                            e_btn = gr.Button("Detect", variant="primary")
-                    with gr.Column(scale=2, elem_classes="output-col"):
-                        e_out = gr.Markdown(value="_Results appear here_", label="Breakdown")
-                
-                e_btn.click(emotion, e_in, e_out)
-                e_clr.click(lambda: ("", "_Results appear here_"), outputs=[e_in, e_out])
+            # ──── EMOTION ────
+            with gr.Tab("🎭 Emotion"):
+                with gr.Column(elem_classes="tabitem"):
+                    gr.HTML("""<div class="tool-label">
+                        <span class="tool-label-icon">🎭</span>
+                        <span class="tool-label-name">Emotion Detection</span>
+                        <span class="tool-label-desc">Detect specific emotions like joy, anger, or fear</span>
+                    </div>""")
+                    
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column():
+                            e_in = gr.Textbox(lines=8, placeholder="Express your feelings...", label="Input Text", show_label=False)
+                            with gr.Row(elem_classes="button-row"):
+                                e_clr = gr.Button("Clear", elem_classes="secondary-btn")
+                                e_btn = gr.Button("Analyze Emotions", elem_classes="primary-btn")
+                        with gr.Column(elem_classes="output-box"):
+                            e_out = gr.Markdown(value="*Emotion breakdown will appear here*", label="Emotion Analysis")
+                    
+                    e_btn.click(emotion, e_in, e_out)
+                    e_clr.click(lambda: ("", "*Emotion breakdown will appear here*"), outputs=[e_in, e_out])
 
-demo.launch()
+if __name__ == "__main__":
+    demo.launch()
