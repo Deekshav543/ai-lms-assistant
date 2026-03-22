@@ -1,12 +1,34 @@
 import gradio as gr
-from transformers import pipeline
+from transformers import (
+    pipeline,
+    BartForConditionalGeneration,
+    BartTokenizer,
+    MarianMTModel,
+    MarianTokenizer,
+)
 
-# ── Load all models with compatible task names ────────────────────────────────
-sentiment_model  = pipeline("sentiment-analysis")
-summarizer_model = pipeline("text2text-generation", model="facebook/bart-large-cnn")
-qa_model         = pipeline("question-answering", model="deepset/roberta-base-squad2")
-translator_model = pipeline("text2text-generation", model="Helsinki-NLP/opus-mt-en-fr")
-emotion_model    = pipeline("text-classification", model="j-hartmann/emotion-english-distilroberta-base", top_k=None)
+# ── Load models directly (bypassing pipeline task registry) ──────────────────
+
+# 1. Sentiment — uses "sentiment-analysis" which IS supported
+sentiment_model = pipeline("sentiment-analysis")
+
+# 2. Summarization — load BART directly, not via pipeline task name
+bart_tokenizer = BartTokenizer.from_pretrained("facebook/bart-large-cnn")
+bart_model     = BartForConditionalGeneration.from_pretrained("facebook/bart-large-cnn")
+
+# 3. Q&A — uses "question-answering" which IS supported
+qa_model = pipeline("question-answering", model="deepset/roberta-base-squad2")
+
+# 4. Translation — load MarianMT directly, not via pipeline task name
+marian_tokenizer = MarianTokenizer.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
+marian_model     = MarianMTModel.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
+
+# 5. Emotion — uses "text-classification" which IS supported
+emotion_model = pipeline(
+    "text-classification",
+    model="j-hartmann/emotion-english-distilroberta-base",
+    top_k=None
+)
 
 # ── Feature functions ─────────────────────────────────────────────────────────
 
@@ -14,56 +36,66 @@ def analyze_sentiment(text):
     if not text.strip():
         return "⚠️ Please enter some text."
     result = sentiment_model(text)[0]
-    label = result['label']
-    score = round(result['score'] * 100, 1)
-    emoji = "🟢" if label == "POSITIVE" else "🔴"
-    return f"{emoji} **{label}**\nConfidence: {score}%"
+    label  = result['label']
+    score  = round(result['score'] * 100, 1)
+    emoji  = "🟢" if label == "POSITIVE" else "🔴"
+    return f"{emoji} **{label}**\n\nConfidence: {score}%"
+
 
 def summarize_text(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    word_count = len(text.split())
-    if word_count < 30:
-        return "⚠️ Please enter at least 30 words for summarization."
-    result = summarizer_model(
-        text,
+    if len(text.split()) < 30:
+        return "⚠️ Please enter at least 30 words."
+    inputs  = bart_tokenizer(text, return_tensors="pt", max_length=1024, truncation=True)
+    summary = bart_model.generate(
+        inputs["input_ids"],
         max_length=120,
         min_length=30,
-        do_sample=False
+        length_penalty=2.0,
+        num_beams=4,
+        early_stopping=True,
     )
-    return f"📝 **Summary:**\n\n{result[0]['generated_text']}"
+    result = bart_tokenizer.decode(summary[0], skip_special_tokens=True)
+    return f"📝 **Summary:**\n\n{result}"
+
 
 def answer_question(context, question):
     if not context.strip() or not question.strip():
         return "⚠️ Please provide both a context paragraph and a question."
     result = qa_model(question=question, context=context)
-    score = round(result['score'] * 100, 1)
+    score  = round(result['score'] * 100, 1)
     return f"💡 **Answer:** {result['answer']}\n\nConfidence: {score}%"
+
 
 def translate_text(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    result = translator_model(text, max_length=512)
-    return f"🇫🇷 **French Translation:**\n\n{result[0]['generated_text']}"
+    inputs      = marian_tokenizer(text, return_tensors="pt", padding=True)
+    translated  = marian_model.generate(**inputs)
+    result      = marian_tokenizer.decode(translated[0], skip_special_tokens=True)
+    return f"🇫🇷 **French Translation:**\n\n{result}"
+
 
 def detect_emotion(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    results = emotion_model(text)[0]
+    results         = emotion_model(text)[0]
     sorted_emotions = sorted(results, key=lambda x: x['score'], reverse=True)
     emoji_map = {
         "joy": "😄", "sadness": "😢", "anger": "😠",
         "fear": "😨", "surprise": "😲", "disgust": "🤢", "neutral": "😐"
     }
-    top = sorted_emotions[0]
+    top       = sorted_emotions[0]
     top_emoji = emoji_map.get(top['label'].lower(), "🎭")
-    output = f"{top_emoji} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
+    output    = f"{top_emoji} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
     for e in sorted_emotions:
-        bar_len = int(e['score'] * 20)
-        bar = "█" * bar_len + "░" * (20 - bar_len)
+        bar_len   = int(e['score'] * 20)
+        bar       = "█" * bar_len + "░" * (20 - bar_len)
         emo_emoji = emoji_map.get(e['label'].lower(), "🎭")
-        output += f"\n{emo_emoji} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
+        output   += f"\n{emo_emoji} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
     return output
+
 
 # ── Custom CSS ────────────────────────────────────────────────────────────────
 css = """
@@ -75,20 +107,17 @@ body, .gradio-container {
     background: #0a0a0f !important;
     font-family: 'Space Grotesk', sans-serif !important;
 }
-
 .gradio-container {
     max-width: 900px !important;
     margin: 0 auto !important;
     padding: 24px !important;
 }
-
 .app-header {
     text-align: center;
     padding: 40px 20px 32px;
     border-bottom: 1px solid #1e1e2e;
     margin-bottom: 32px;
 }
-
 .app-title {
     font-size: 2.4rem;
     font-weight: 700;
@@ -99,11 +128,7 @@ body, .gradio-container {
     letter-spacing: -0.5px;
     margin-bottom: 8px;
 }
-
-.app-subtitle {
-    color: #6b7280;
-    font-size: 0.95rem;
-}
+.app-subtitle { color: #6b7280; font-size: 0.95rem; }
 
 .tab-nav {
     background: #111118 !important;
@@ -111,7 +136,6 @@ body, .gradio-container {
     border-radius: 12px !important;
     padding: 4px !important;
 }
-
 .tab-nav button {
     border-radius: 8px !important;
     font-family: 'Space Grotesk', sans-serif !important;
@@ -119,16 +143,14 @@ body, .gradio-container {
     font-size: 0.85rem !important;
     color: #6b7280 !important;
     padding: 8px 14px !important;
-    transition: all 0.2s ease !important;
     border: none !important;
     background: transparent !important;
+    transition: all 0.2s ease !important;
 }
-
 .tab-nav button.selected {
     background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
-    color: #ffffff !important;
+    color: #fff !important;
 }
-
 .gr-textbox, textarea, input[type="text"] {
     background: #111118 !important;
     border: 1px solid #1e1e2e !important;
@@ -138,13 +160,11 @@ body, .gradio-container {
     font-size: 0.9rem !important;
     padding: 12px 14px !important;
 }
-
 textarea:focus, input[type="text"]:focus {
     border-color: #7c3aed !important;
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important;
 }
-
 label span {
     color: #9ca3af !important;
     font-size: 0.8rem !important;
@@ -152,7 +172,6 @@ label span {
     letter-spacing: 0.5px !important;
     text-transform: uppercase !important;
 }
-
 button.primary {
     background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
     border: none !important;
@@ -164,7 +183,6 @@ button.primary {
     padding: 12px 24px !important;
     cursor: pointer !important;
 }
-
 button.secondary {
     background: #1e1e2e !important;
     border: 1px solid #2d2d3d !important;
@@ -174,7 +192,6 @@ button.secondary {
     font-weight: 500 !important;
     font-size: 0.9rem !important;
 }
-
 .gr-markdown, .prose {
     background: #111118 !important;
     border: 1px solid #1e1e2e !important;
@@ -201,58 +218,48 @@ with gr.Blocks(css=css, title="🎓 AI LMS Assistant") as demo:
     with gr.Tabs():
 
         with gr.Tab("😊 Sentiment"):
-            gr.Markdown("### Sentiment Analysis\nDetect whether your text is **positive** or **negative**.")
-            s_input  = gr.Textbox(lines=4, placeholder="Type any sentence, review, or feedback here…", label="Your Text")
-            s_output = gr.Markdown(label="Result")
+            gr.Markdown("### Sentiment Analysis\nDetect whether text is **positive** or **negative**.")
+            s_in  = gr.Textbox(lines=4, placeholder="Type any sentence, review, or feedback…", label="Your Text")
+            s_out = gr.Markdown(label="Result")
             with gr.Row():
-                s_clear  = gr.Button("Clear", variant="secondary")
-                s_submit = gr.Button("Analyze →", variant="primary")
-            s_submit.click(analyze_sentiment, inputs=s_input, outputs=s_output)
-            s_clear.click(lambda: ("", ""), outputs=[s_input, s_output])
+                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[s_in, s_out])
+                gr.Button("Analyze →", variant="primary").click(analyze_sentiment, s_in, s_out)
 
         with gr.Tab("📝 Summarize"):
             gr.Markdown("### Text Summarization\nPaste a long paragraph and get a **concise summary**.")
-            sum_input  = gr.Textbox(lines=7, placeholder="Paste a long paragraph (30+ words)…", label="Long Text")
-            sum_output = gr.Markdown(label="Summary")
+            sm_in  = gr.Textbox(lines=7, placeholder="Paste a long paragraph (30+ words)…", label="Long Text")
+            sm_out = gr.Markdown(label="Summary")
             with gr.Row():
-                sum_clear  = gr.Button("Clear", variant="secondary")
-                sum_submit = gr.Button("Summarize →", variant="primary")
-            sum_submit.click(summarize_text, inputs=sum_input, outputs=sum_output)
-            sum_clear.click(lambda: ("", ""), outputs=[sum_input, sum_output])
+                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[sm_in, sm_out])
+                gr.Button("Summarize →", variant="primary").click(summarize_text, sm_in, sm_out)
 
         with gr.Tab("💡 Q&A"):
-            gr.Markdown("### Question Answering\nProvide a **context paragraph** and ask a question.")
-            qa_context  = gr.Textbox(lines=5, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
-            qa_question = gr.Textbox(lines=2, placeholder="What do you want to know?", label="Your Question")
-            qa_output   = gr.Markdown(label="Answer")
+            gr.Markdown("### Question Answering\nPaste a paragraph and ask a question from it.")
+            qa_ctx = gr.Textbox(lines=5, placeholder="Paste a paragraph that contains the answer…", label="Context Paragraph")
+            qa_q   = gr.Textbox(lines=2, placeholder="What do you want to know?", label="Your Question")
+            qa_out = gr.Markdown(label="Answer")
             with gr.Row():
-                qa_clear  = gr.Button("Clear", variant="secondary")
-                qa_submit = gr.Button("Find Answer →", variant="primary")
-            qa_submit.click(answer_question, inputs=[qa_context, qa_question], outputs=qa_output)
-            qa_clear.click(lambda: ("", "", ""), outputs=[qa_context, qa_question, qa_output])
+                gr.Button("Clear", variant="secondary").click(lambda: ("", "", ""), outputs=[qa_ctx, qa_q, qa_out])
+                gr.Button("Find Answer →", variant="primary").click(answer_question, [qa_ctx, qa_q], qa_out)
 
         with gr.Tab("🌐 Translate"):
             gr.Markdown("### English → French Translation")
-            t_input  = gr.Textbox(lines=4, placeholder="Type your English text here…", label="English Text")
-            t_output = gr.Markdown(label="French Translation")
+            t_in  = gr.Textbox(lines=4, placeholder="Type your English text here…", label="English Text")
+            t_out = gr.Markdown(label="French Translation")
             with gr.Row():
-                t_clear  = gr.Button("Clear", variant="secondary")
-                t_submit = gr.Button("Translate →", variant="primary")
-            t_submit.click(translate_text, inputs=t_input, outputs=t_output)
-            t_clear.click(lambda: ("", ""), outputs=[t_input, t_output])
+                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[t_in, t_out])
+                gr.Button("Translate →", variant="primary").click(translate_text, t_in, t_out)
 
         with gr.Tab("🎭 Emotions"):
             gr.Markdown("### Emotion Detection\nDetect **7 emotions** — joy, sadness, anger, fear, surprise, disgust, neutral.")
-            e_input  = gr.Textbox(lines=4, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
-            e_output = gr.Markdown(label="Emotion Breakdown")
+            e_in  = gr.Textbox(lines=4, placeholder="Describe how you feel or write any expressive text…", label="Your Text")
+            e_out = gr.Markdown(label="Emotion Breakdown")
             with gr.Row():
-                e_clear  = gr.Button("Clear", variant="secondary")
-                e_submit = gr.Button("Detect Emotion →", variant="primary")
-            e_submit.click(detect_emotion, inputs=e_input, outputs=e_output)
-            e_clear.click(lambda: ("", ""), outputs=[e_input, e_output])
+                gr.Button("Clear", variant="secondary").click(lambda: ("", ""), outputs=[e_in, e_out])
+                gr.Button("Detect Emotion →", variant="primary").click(detect_emotion, e_in, e_out)
 
     gr.HTML("""
-    <div style="text-align:center; padding: 24px 0 8px; color: #374151; font-size: 0.8rem;">
+    <div style="text-align:center;padding:24px 0 8px;color:#374151;font-size:0.8rem;">
         Built with 🤗 Transformers · Gradio · by Deekshav543
     </div>
     """)
