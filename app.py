@@ -63,9 +63,9 @@ def emotion(t):
     return out.strip()
 
 CSS = """
-/* ═══════════════════════════════════════════════════════════════ */
-/* VIEWPORT LOCK: ZERO SCROLL, FULL-SCREEN CONTROL */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* VIEWPORT & CONTAINER LOCK */
+/* ═════════════════════════════════════════════════════════════ */
 
 * { box-sizing: border-box; }
 
@@ -73,17 +73,12 @@ html, body {
     height: 100vh !important;
     max-height: 100vh !important;
     width: 100vw !important;
-    max-width: 100vw !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
     background: #0a0e1e !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif !important;
 }
-
-/* ═══════════════════════════════════════════════════════════════ */
-/* GRADIO ROOT CONTAINER */
-/* ═══════════════════════════════════════════════════════════════ */
 
 .gradio-container {
     height: 100vh !important;
@@ -100,12 +95,6 @@ html, body {
     overflow: hidden !important;
 }
 
-/* Kill all Gradio defaults */
-.gradio-container > * {
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
 .gradio-container > .main,
 .gradio-container > .main > .wrap {
     height: 100% !important;
@@ -116,24 +105,24 @@ html, body {
     overflow: hidden !important;
 }
 
-/* Hide footer permanently */
 footer, .footer, .footer-wrap, .gradio-footer,
-footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
-.gradio-container footer { display: none !important; }
+footer.svelte-1ax1toq, .svelte-1ax1toq.footer { 
+    display: none !important; 
+}
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* APP HEADER */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* HEADER - COMPACT & ALIGNED */
+/* ═════════════════════════════════════════════════════════════ */
 
 #app-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 20px;
+    gap: 10px;
+    padding: 10px 20px;
     background: #0f1321;
-    border-bottom: 1px solid rgba(79, 172, 254, 0.15);
+    border-bottom: 1px solid rgba(79, 172, 254, 0.12);
     flex-shrink: 0;
-    height: 52px;
+    height: 48px;
     width: 100%;
 }
 
@@ -145,8 +134,8 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
-    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.25);
+    font-size: 0.9rem;
+    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.2);
     flex-shrink: 0;
 }
 
@@ -155,9 +144,6 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     font-weight: 700;
     color: #fff;
     letter-spacing: -0.3px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
 }
 
 #hdr-title span {
@@ -167,9 +153,9 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     background-clip: text;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* TAB NAVIGATION */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* TABS - CLEAN & ALIGNED LEFT */
+/* ═════════════════════════════════════════════════════════════ */
 
 .tabs {
     display: flex !important;
@@ -184,12 +170,11 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
 
 .tab-nav {
     display: flex !important;
-    gap: 1px !important;
+    gap: 4px !important;
     padding: 8px 20px !important;
     background: #0f1321 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
     border-radius: 0 !important;
-    border-top: none !important;
     margin: 0 !important;
     flex-shrink: 0 !important;
     height: auto !important;
@@ -216,32 +201,35 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     white-space: nowrap !important;
     height: 32px !important;
     flex-shrink: 0 !important;
+    position: relative !important;
 }
 
 .tab-nav button:hover {
-    color: #e5e7eb !important;
+    color: #d1d5db !important;
     background: rgba(79, 172, 254, 0.08) !important;
 }
 
 .tab-nav button.selected {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
     color: #fff !important;
-    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.3) !important;
+    background: rgba(79, 172, 254, 0.15) !important;
+    border-bottom: 2px solid #4facfe !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* TAB CONTENT AREA */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* TAB CONTENT - CENTER WRAPPER */
+/* ═════════════════════════════════════════════════════════════ */
 
 .tabitem {
     flex: 1 !important;
     display: flex !important;
     flex-direction: column !important;
-    padding: 12px 20px !important;
-    gap: 10px !important;
+    padding: 16px 0 !important;
+    gap: 12px !important;
     overflow: hidden !important;
     min-height: 0 !important;
     height: 100% !important;
+    align-items: center !important;
+    width: 100% !important;
 }
 
 .tab-content, .tabpanel {
@@ -249,55 +237,73 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    gap: 10px !important;
+    gap: 12px !important;
     min-height: 0 !important;
+    width: 100% !important;
+    max-width: 1200px !important;
+    padding: 0 20px !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* LAYOUT STRUCTURE */
-/* ═══════════════════════════════════════════════════════════════ */
-
-.split-row {
-    display: flex !important;
-    flex-direction: row !important;
-    gap: 14px !important;
-    flex: 1 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    height: 100% !important;
-}
-
-.split-col {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 !important;
-    gap: 8px !important;
-    min-height: 0 !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-}
+/* ═════════════════════════════════════════════════════════════ */
+/* TOOL LABEL */
+/* ═════════════════════════════════════════════════════════════ */
 
 .tool-label {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
-    padding: 6px 0;
+    padding: 0 0 4px 0;
     margin-bottom: 4px;
 }
 
 .tool-label-icon { font-size: 1.1rem; }
 .tool-label-name { font-size: 0.85rem; font-weight: 600; color: #4facfe; }
-.tool-label-desc { font-size: 0.7rem; color: #4b5563; margin-left: 2px; }
+.tool-label-desc { font-size: 0.7rem; color: #4b5563; }
 
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* MAIN CONTENT ROW - 70/30 SPLIT */
+/* ═════════════════════════════════════════════════════════════ */
+
+.content-row {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 16px !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    align-items: stretch !important;
+}
+
+.input-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 68% !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+.output-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 32% !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+/* ═════════════════════════════════════════════════════════════ */
 /* FORM ELEMENTS */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
 
 .gradio-container textarea,
 .gradio-container input[type=text] {
     background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.15) !important;
+    border: 1px solid rgba(79, 172, 254, 0.12) !important;
     border-radius: 6px !important;
     color: #e2e8f0 !important;
     font-family: inherit !important;
@@ -324,9 +330,9 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     font-size: 0.8rem !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
 /* LABELS */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
 
 .gradio-container label {
     display: flex !important;
@@ -334,6 +340,8 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     flex: 1 !important;
     min-height: 0 !important;
     gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
 .gradio-container label span {
@@ -344,9 +352,18 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     text-transform: uppercase !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* BUTTONS */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* BUTTONS - ROW LAYOUT */
+/* ═════════════════════════════════════════════════════════════ */
+
+.button-row {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    align-items: center !important;
+}
 
 .gradio-container button.primary,
 .gradio-container button.primary-btn {
@@ -362,7 +379,7 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     transition: opacity 0.2s, transform 0.15s !important;
     box-shadow: 0 2px 8px rgba(79, 172, 254, 0.25) !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
+    flex: 1 !important;
     height: 36px !important;
     display: flex !important;
     align-items: center !important;
@@ -377,7 +394,7 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
 
 .gradio-container button.secondary {
     background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.2) !important;
+    border: 1px solid rgba(79, 172, 254, 0.15) !important;
     border-radius: 6px !important;
     color: #9ca3af !important;
     font-family: inherit !important;
@@ -387,7 +404,7 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     cursor: pointer !important;
     transition: all 0.2s !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
+    flex: 1 !important;
     height: 36px !important;
     display: flex !important;
     align-items: center !important;
@@ -395,19 +412,19 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
 }
 
 .gradio-container button.secondary:hover {
-    border-color: rgba(79, 172, 254, 0.4) !important;
+    border-color: rgba(79, 172, 254, 0.3) !important;
     color: #e5e7eb !important;
     background: rgba(79, 172, 254, 0.05) !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
 /* OUTPUT / MARKDOWN */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
 
 .gradio-container .gr-markdown,
 .gradio-container .prose {
     background: #13192b !important;
-    border: 1px solid rgba(79, 172, 254, 0.15) !important;
+    border: 1px solid rgba(79, 172, 254, 0.12) !important;
     border-radius: 6px !important;
     padding: 12px 14px !important;
     color: #cbd5e1 !important;
@@ -420,6 +437,7 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     white-space: pre-wrap !important;
     word-break: break-word !important;
     min-height: 0 !important;
+    width: 100% !important;
 }
 
 .gradio-container .gr-markdown::-webkit-scrollbar {
@@ -436,12 +454,12 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
 }
 
 .gradio-container .gr-markdown::-webkit-scrollbar-thumb:hover {
-    background: rgba(79, 172, 254, 0.4);
+    background: rgba(79, 172, 254, 0.35);
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* BLOCK CLEANUP */
-/* ═══════════════════════════════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════ */
+/* BLOCK & FORM CLEANUP */
+/* ═════════════════════════════════════════════════════════════ */
 
 .gradio-container .block {
     background: transparent !important;
@@ -452,17 +470,19 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
 }
 
 .gradio-container .column {
-    gap: 8px !important;
+    gap: 10px !important;
     margin: 0 !important;
     padding: 0 !important;
 }
 
 .gradio-container .form {
-    gap: 8px !important;
+    gap: 10px !important;
     flex: 1 !important;
     display: flex !important;
     flex-direction: column !important;
     min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
 .gradio-container .row {
@@ -470,6 +490,7 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     margin: 0 !important;
     padding: 0 !important;
     align-items: stretch !important;
+    width: 100% !important;
 }
 
 .gradio-container .form > .row {
@@ -477,31 +498,14 @@ footer.svelte-1ax1toq, .svelte-1ax1toq.footer,
     height: auto !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════ */
-/* FIX TEXTBOX PARENTS */
-/* ═══════════════════════════════════════════════════════════════ */
-
 .gradio-container .textbox {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 !important;
     min-height: 0 !important;
     gap: 6px !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════ */
-/* REMOVE EMPTY SPACE */
-/* ═══════════════════════════════════════════════════════════════ */
-
-.gradio-container .form::after,
-.gradio-container .row::after {
-    display: none !important;
-}
-
-/* Prevent extra bottom padding */
-.gradio-container .tabitem::after,
-.gradio-container .column::after {
-    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 """
 
@@ -520,16 +524,19 @@ with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
                 gr.HTML("""<div class="tool-label">
                     <span class="tool-label-icon">😊</span>
                     <span class="tool-label-name">Sentiment Analysis</span>
-                    <span class="tool-label-desc">detect tone</span>
+                    <span class="tool-label-desc">— detect positive/negative tone</span>
                 </div>""")
-                with gr.Row(elem_classes="split-row"):
-                    with gr.Column(elem_classes="split-col"):
-                        s_in = gr.Textbox(lines=8, placeholder="Type any text to analyze...", label="Input", show_label=True)
-                        with gr.Row():
-                            s_clr = gr.Button("Clear", variant="secondary", size="sm")
-                            s_btn = gr.Button("Analyze", variant="primary", size="sm")
-                    with gr.Column(elem_classes="split-col"):
-                        s_out = gr.Markdown(value="_Results appear here_", label="Result")
+                
+                with gr.Group(elem_classes="tab-content"):
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column(elem_classes="input-col"):
+                            s_in = gr.Textbox(lines=8, placeholder="Type any text to analyze...", label="Input Text", show_label=True)
+                            with gr.Row(elem_classes="button-row"):
+                                s_clr = gr.Button("Clear", variant="secondary")
+                                s_btn = gr.Button("Analyze", variant="primary")
+                        with gr.Column(elem_classes="output-col"):
+                            s_out = gr.Markdown(value="_Results appear here_", label="Result")
+                
                 s_btn.click(sentiment, s_in, s_out)
                 s_clr.click(lambda: ("", "_Results appear here_"), outputs=[s_in, s_out])
 
@@ -539,16 +546,19 @@ with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
                 gr.HTML("""<div class="tool-label">
                     <span class="tool-label-icon">📝</span>
                     <span class="tool-label-name">Text Summarization</span>
-                    <span class="tool-label-desc">compress content</span>
+                    <span class="tool-label-desc">— compress long content into key points</span>
                 </div>""")
-                with gr.Row(elem_classes="split-row"):
-                    with gr.Column(elem_classes="split-col"):
-                        sm_in = gr.Textbox(lines=8, placeholder="Paste text (30+ words)...", label="Input", show_label=True)
-                        with gr.Row():
-                            sm_clr = gr.Button("Clear", variant="secondary", size="sm")
-                            sm_btn = gr.Button("Summarize", variant="primary", size="sm")
-                    with gr.Column(elem_classes="split-col"):
-                        sm_out = gr.Markdown(value="_Results appear here_", label="Summary")
+                
+                with gr.Group(elem_classes="tab-content"):
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column(elem_classes="input-col"):
+                            sm_in = gr.Textbox(lines=8, placeholder="Paste text (30+ words)...", label="Long Text", show_label=True)
+                            with gr.Row(elem_classes="button-row"):
+                                sm_clr = gr.Button("Clear", variant="secondary")
+                                sm_btn = gr.Button("Summarize", variant="primary")
+                        with gr.Column(elem_classes="output-col"):
+                            sm_out = gr.Markdown(value="_Results appear here_", label="Summary")
+                
                 sm_btn.click(summarize, sm_in, sm_out)
                 sm_clr.click(lambda: ("", "_Results appear here_"), outputs=[sm_in, sm_out])
 
@@ -558,17 +568,20 @@ with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
                 gr.HTML("""<div class="tool-label">
                     <span class="tool-label-icon">💡</span>
                     <span class="tool-label-name">Question Answering</span>
-                    <span class="tool-label-desc">extract answers</span>
+                    <span class="tool-label-desc">— extract answers from context</span>
                 </div>""")
-                with gr.Row(elem_classes="split-row"):
-                    with gr.Column(elem_classes="split-col"):
-                        qa_ctx = gr.Textbox(lines=4, placeholder="Context paragraph...", label="Context", show_label=True)
-                        qa_q = gr.Textbox(lines=2, placeholder="Your question...", label="Question", show_label=True)
-                        with gr.Row():
-                            qa_clr = gr.Button("Clear", variant="secondary", size="sm")
-                            qa_btn = gr.Button("Find Answer", variant="primary", size="sm")
-                    with gr.Column(elem_classes="split-col"):
-                        qa_out = gr.Markdown(value="_Results appear here_", label="Answer")
+                
+                with gr.Group(elem_classes="tab-content"):
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column(elem_classes="input-col"):
+                            qa_ctx = gr.Textbox(lines=4, placeholder="Context paragraph...", label="Context", show_label=True)
+                            qa_q = gr.Textbox(lines=2, placeholder="Your question...", label="Question", show_label=True)
+                            with gr.Row(elem_classes="button-row"):
+                                qa_clr = gr.Button("Clear", variant="secondary")
+                                qa_btn = gr.Button("Find Answer", variant="primary")
+                        with gr.Column(elem_classes="output-col"):
+                            qa_out = gr.Markdown(value="_Results appear here_", label="Answer")
+                
                 qa_btn.click(answer_q, [qa_ctx, qa_q], qa_out)
                 qa_clr.click(lambda: ("", "", "_Results appear here_"), outputs=[qa_ctx, qa_q, qa_out])
 
@@ -578,16 +591,19 @@ with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
                 gr.HTML("""<div class="tool-label">
                     <span class="tool-label-icon">🌐</span>
                     <span class="tool-label-name">Translation</span>
-                    <span class="tool-label-desc">English → French</span>
+                    <span class="tool-label-desc">— English to French</span>
                 </div>""")
-                with gr.Row(elem_classes="split-row"):
-                    with gr.Column(elem_classes="split-col"):
-                        t_in = gr.Textbox(lines=8, placeholder="English text...", label="Input", show_label=True)
-                        with gr.Row():
-                            t_clr = gr.Button("Clear", variant="secondary", size="sm")
-                            t_btn = gr.Button("Translate", variant="primary", size="sm")
-                    with gr.Column(elem_classes="split-col"):
-                        t_out = gr.Markdown(value="_Results appear here_", label="French")
+                
+                with gr.Group(elem_classes="tab-content"):
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column(elem_classes="input-col"):
+                            t_in = gr.Textbox(lines=8, placeholder="English text...", label="English", show_label=True)
+                            with gr.Row(elem_classes="button-row"):
+                                t_clr = gr.Button("Clear", variant="secondary")
+                                t_btn = gr.Button("Translate", variant="primary")
+                        with gr.Column(elem_classes="output-col"):
+                            t_out = gr.Markdown(value="_Results appear here_", label="French")
+                
                 t_btn.click(translate, t_in, t_out)
                 t_clr.click(lambda: ("", "_Results appear here_"), outputs=[t_in, t_out])
 
@@ -597,16 +613,19 @@ with gr.Blocks(css=CSS, title="AI Assistant", theme=gr.themes.Base()) as demo:
                 gr.HTML("""<div class="tool-label">
                     <span class="tool-label-icon">🎭</span>
                     <span class="tool-label-name">Emotion Detection</span>
-                    <span class="tool-label-desc">7 emotion classes</span>
+                    <span class="tool-label-desc">— 7 emotion classes with confidence</span>
                 </div>""")
-                with gr.Row(elem_classes="split-row"):
-                    with gr.Column(elem_classes="split-col"):
-                        e_in = gr.Textbox(lines=8, placeholder="Emotional text...", label="Input", show_label=True)
-                        with gr.Row():
-                            e_clr = gr.Button("Clear", variant="secondary", size="sm")
-                            e_btn = gr.Button("Detect", variant="primary", size="sm")
-                    with gr.Column(elem_classes="split-col"):
-                        e_out = gr.Markdown(value="_Results appear here_", label="Breakdown")
+                
+                with gr.Group(elem_classes="tab-content"):
+                    with gr.Row(elem_classes="content-row"):
+                        with gr.Column(elem_classes="input-col"):
+                            e_in = gr.Textbox(lines=8, placeholder="Emotional text...", label="Your Text", show_label=True)
+                            with gr.Row(elem_classes="button-row"):
+                                e_clr = gr.Button("Clear", variant="secondary")
+                                e_btn = gr.Button("Detect", variant="primary")
+                        with gr.Column(elem_classes="output-col"):
+                            e_out = gr.Markdown(value="_Results appear here_", label="Breakdown")
+                
                 e_btn.click(emotion, e_in, e_out)
                 e_clr.click(lambda: ("", "_Results appear here_"), outputs=[e_in, e_out])
 
