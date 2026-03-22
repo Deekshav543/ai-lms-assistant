@@ -1,43 +1,60 @@
 import gradio as gr
 from transformers import (
-    pipeline,
+    AutoTokenizer,
+    AutoModelForSequenceClassification,
+    AutoModelForQuestionAnswering,
     BartForConditionalGeneration,
     BartTokenizer,
     MarianMTModel,
     MarianTokenizer,
+    pipeline,
 )
+import torch
 
-# ── Load models directly (bypassing pipeline task registry) ──────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# Load ALL models directly — no pipeline task name strings (they are broken
+# in this version of transformers). Only "sentiment-analysis" and
+# "text-classification" are used as pipeline shortcuts because they work.
+# ─────────────────────────────────────────────────────────────────────────────
 
-# 1. Sentiment — uses "sentiment-analysis" which IS supported
-sentiment_model = pipeline("sentiment-analysis")
+# 1. Sentiment  ── pipeline("sentiment-analysis") IS supported ✅
+sentiment_pipe = pipeline("sentiment-analysis")
 
-# 2. Summarization — load BART directly, not via pipeline task name
-bart_tokenizer = BartTokenizer.from_pretrained("facebook/bart-large-cnn")
-bart_model     = BartForConditionalGeneration.from_pretrained("facebook/bart-large-cnn")
+# 2. Summarization  ── load BART directly
+print("Loading summarizer…")
+bart_tok   = BartTokenizer.from_pretrained("facebook/bart-large-cnn")
+bart_model = BartForConditionalGeneration.from_pretrained("facebook/bart-large-cnn")
 
-# 3. Q&A — uses "question-answering" which IS supported
-qa_model = pipeline("question-answering", model="deepset/roberta-base-squad2")
+# 3. Q&A  ── load RoBERTa directly (pipeline("question-answering") is broken)
+print("Loading Q&A model…")
+qa_tok   = AutoTokenizer.from_pretrained("deepset/roberta-base-squad2")
+qa_model = AutoModelForQuestionAnswering.from_pretrained("deepset/roberta-base-squad2")
 
-# 4. Translation — load MarianMT directly, not via pipeline task name
-marian_tokenizer = MarianTokenizer.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
-marian_model     = MarianMTModel.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
+# 4. Translation  ── load MarianMT directly
+print("Loading translator…")
+mt_tok   = MarianTokenizer.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
+mt_model = MarianMTModel.from_pretrained("Helsinki-NLP/opus-mt-en-fr")
 
-# 5. Emotion — uses "text-classification" which IS supported
-emotion_model = pipeline(
+# 5. Emotion  ── pipeline("text-classification") IS supported ✅
+print("Loading emotion model…")
+emotion_pipe = pipeline(
     "text-classification",
     model="j-hartmann/emotion-english-distilroberta-base",
-    top_k=None
+    top_k=None,
 )
 
-# ── Feature functions ─────────────────────────────────────────────────────────
+print("✅ All models loaded!")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Feature functions
+# ─────────────────────────────────────────────────────────────────────────────
 
 def analyze_sentiment(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    result = sentiment_model(text)[0]
-    label  = result['label']
-    score  = round(result['score'] * 100, 1)
+    result = sentiment_pipe(text[:512])[0]
+    label  = result["label"]
+    score  = round(result["score"] * 100, 1)
     emoji  = "🟢" if label == "POSITIVE" else "🔴"
     return f"{emoji} **{label}**\n\nConfidence: {score}%"
 
@@ -46,166 +63,96 @@ def summarize_text(text):
     if not text.strip():
         return "⚠️ Please enter some text."
     if len(text.split()) < 30:
-        return "⚠️ Please enter at least 30 words."
-    inputs  = bart_tokenizer(text, return_tensors="pt", max_length=1024, truncation=True)
-    summary = bart_model.generate(
+        return "⚠️ Please enter at least 30 words for summarization."
+    inputs  = bart_tok(text, return_tensors="pt", max_length=1024, truncation=True)
+    ids     = bart_model.generate(
         inputs["input_ids"],
-        max_length=120,
-        min_length=30,
-        length_penalty=2.0,
-        num_beams=4,
-        early_stopping=True,
+        max_length=120, min_length=30,
+        length_penalty=2.0, num_beams=4, early_stopping=True,
     )
-    result = bart_tokenizer.decode(summary[0], skip_special_tokens=True)
-    return f"📝 **Summary:**\n\n{result}"
+    summary = bart_tok.decode(ids[0], skip_special_tokens=True)
+    return f"📝 **Summary:**\n\n{summary}"
 
 
 def answer_question(context, question):
     if not context.strip() or not question.strip():
         return "⚠️ Please provide both a context paragraph and a question."
-    result = qa_model(question=question, context=context)
-    score  = round(result['score'] * 100, 1)
-    return f"💡 **Answer:** {result['answer']}\n\nConfidence: {score}%"
+    inputs = qa_tok(
+        question, context,
+        return_tensors="pt", truncation=True, max_length=512,
+    )
+    with torch.no_grad():
+        outputs = qa_model(**inputs)
+    start = torch.argmax(outputs.start_logits)
+    end   = torch.argmax(outputs.end_logits) + 1
+    tokens = inputs["input_ids"][0][start:end]
+    answer = qa_tok.decode(tokens, skip_special_tokens=True)
+    if not answer.strip():
+        return "❓ Couldn't find a clear answer. Try rephrasing your question."
+    return f"💡 **Answer:** {answer}"
 
 
 def translate_text(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    inputs      = marian_tokenizer(text, return_tensors="pt", padding=True)
-    translated  = marian_model.generate(**inputs)
-    result      = marian_tokenizer.decode(translated[0], skip_special_tokens=True)
+    inputs     = mt_tok(text, return_tensors="pt", padding=True, truncation=True, max_length=512)
+    translated = mt_model.generate(**inputs)
+    result     = mt_tok.decode(translated[0], skip_special_tokens=True)
     return f"🇫🇷 **French Translation:**\n\n{result}"
 
 
 def detect_emotion(text):
     if not text.strip():
         return "⚠️ Please enter some text."
-    results         = emotion_model(text)[0]
-    sorted_emotions = sorted(results, key=lambda x: x['score'], reverse=True)
+    results = emotion_pipe(text[:512])[0]
+    sorted_e = sorted(results, key=lambda x: x["score"], reverse=True)
     emoji_map = {
         "joy": "😄", "sadness": "😢", "anger": "😠",
-        "fear": "😨", "surprise": "😲", "disgust": "🤢", "neutral": "😐"
+        "fear": "😨", "surprise": "😲", "disgust": "🤢", "neutral": "😐",
     }
-    top       = sorted_emotions[0]
-    top_emoji = emoji_map.get(top['label'].lower(), "🎭")
-    output    = f"{top_emoji} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
-    for e in sorted_emotions:
-        bar_len   = int(e['score'] * 20)
-        bar       = "█" * bar_len + "░" * (20 - bar_len)
-        emo_emoji = emoji_map.get(e['label'].lower(), "🎭")
-        output   += f"\n{emo_emoji} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
+    top    = sorted_e[0]
+    t_emo  = emoji_map.get(top["label"].lower(), "🎭")
+    output = f"{t_emo} **Dominant Emotion: {top['label'].upper()}**\n\n**All Emotions:**\n"
+    for e in sorted_e:
+        bar = "█" * int(e["score"] * 20) + "░" * (20 - int(e["score"] * 20))
+        em  = emoji_map.get(e["label"].lower(), "🎭")
+        output += f"\n{em} {e['label'].capitalize():<10} [{bar}] {round(e['score']*100,1)}%"
     return output
 
 
-# ── Custom CSS ────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# CSS
+# ─────────────────────────────────────────────────────────────────────────────
 css = """
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
 * { box-sizing: border-box; }
-
 body, .gradio-container {
     background: #0a0a0f !important;
     font-family: 'Space Grotesk', sans-serif !important;
 }
-.gradio-container {
-    max-width: 900px !important;
-    margin: 0 auto !important;
-    padding: 24px !important;
-}
-.app-header {
-    text-align: center;
-    padding: 40px 20px 32px;
-    border-bottom: 1px solid #1e1e2e;
-    margin-bottom: 32px;
-}
+.gradio-container { max-width: 900px !important; margin: 0 auto !important; padding: 24px !important; }
+.app-header { text-align: center; padding: 40px 20px 32px; border-bottom: 1px solid #1e1e2e; margin-bottom: 32px; }
 .app-title {
-    font-size: 2.4rem;
-    font-weight: 700;
+    font-size: 2.4rem; font-weight: 700;
     background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.5px;
-    margin-bottom: 8px;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; letter-spacing: -0.5px; margin-bottom: 8px;
 }
 .app-subtitle { color: #6b7280; font-size: 0.95rem; }
-
-.tab-nav {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
-    border-radius: 12px !important;
-    padding: 4px !important;
-}
-.tab-nav button {
-    border-radius: 8px !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.85rem !important;
-    color: #6b7280 !important;
-    padding: 8px 14px !important;
-    border: none !important;
-    background: transparent !important;
-    transition: all 0.2s ease !important;
-}
-.tab-nav button.selected {
-    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
-    color: #fff !important;
-}
-.gr-textbox, textarea, input[type="text"] {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
-    border-radius: 10px !important;
-    color: #e2e8f0 !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 0.9rem !important;
-    padding: 12px 14px !important;
-}
-textarea:focus, input[type="text"]:focus {
-    border-color: #7c3aed !important;
-    outline: none !important;
-    box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important;
-}
-label span {
-    color: #9ca3af !important;
-    font-size: 0.8rem !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.5px !important;
-    text-transform: uppercase !important;
-}
-button.primary {
-    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
-    border: none !important;
-    border-radius: 10px !important;
-    color: #fff !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 600 !important;
-    font-size: 0.9rem !important;
-    padding: 12px 24px !important;
-    cursor: pointer !important;
-}
-button.secondary {
-    background: #1e1e2e !important;
-    border: 1px solid #2d2d3d !important;
-    border-radius: 10px !important;
-    color: #9ca3af !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.9rem !important;
-}
-.gr-markdown, .prose {
-    background: #111118 !important;
-    border: 1px solid #1e1e2e !important;
-    border-radius: 10px !important;
-    padding: 16px !important;
-    color: #e2e8f0 !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 0.92rem !important;
-    line-height: 1.7 !important;
-    min-height: 80px;
-}
+.tab-nav { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 12px !important; padding: 4px !important; }
+.tab-nav button { border-radius: 8px !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.85rem !important; color: #6b7280 !important; padding: 8px 14px !important; border: none !important; background: transparent !important; transition: all 0.2s ease !important; }
+.tab-nav button.selected { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; color: #fff !important; }
+.gr-textbox, textarea, input[type="text"] { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.9rem !important; padding: 12px 14px !important; }
+textarea:focus, input[type="text"]:focus { border-color: #7c3aed !important; outline: none !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important; }
+label span { color: #9ca3af !important; font-size: 0.8rem !important; font-weight: 500 !important; letter-spacing: 0.5px !important; text-transform: uppercase !important; }
+button.primary { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; border: none !important; border-radius: 10px !important; color: #fff !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 600 !important; font-size: 0.9rem !important; padding: 12px 24px !important; cursor: pointer !important; }
+button.secondary { background: #1e1e2e !important; border: 1px solid #2d2d3d !important; border-radius: 10px !important; color: #9ca3af !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.9rem !important; }
+.gr-markdown, .prose { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; padding: 16px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.92rem !important; line-height: 1.7 !important; min-height: 80px; }
 """
 
-# ── Build UI ──────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# UI
+# ─────────────────────────────────────────────────────────────────────────────
 with gr.Blocks(css=css, title="🎓 AI LMS Assistant") as demo:
 
     gr.HTML("""
