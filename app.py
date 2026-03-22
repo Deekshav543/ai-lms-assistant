@@ -112,37 +112,136 @@ def detect_emotion(text):
 # ── CSS ───────────────────────────────────────────────────────────────────────
 css = """
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 * { box-sizing: border-box; }
+
 body, .gradio-container {
     background: #0a0a0f !important;
     font-family: 'Space Grotesk', sans-serif !important;
 }
-.gradio-container { max-width: 900px !important; margin: 0 auto !important; padding: 24px !important; }
-.app-header { text-align: center; padding: 40px 20px 32px; border-bottom: 1px solid #1e1e2e; margin-bottom: 32px; }
-.app-title {
-    font-size: 2.4rem; font-weight: 700;
-    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text; letter-spacing: -0.5px; margin-bottom: 8px;
+
+/* ── Fix: give the container enough horizontal padding so nothing clips ── */
+.gradio-container {
+    max-width: 960px !important;
+    margin: 0 auto !important;
+    padding: 24px 40px !important;
 }
+
+.app-header {
+    text-align: center;
+    padding: 40px 20px 32px;
+    border-bottom: 1px solid #1e1e2e;
+    margin-bottom: 32px;
+}
+
+.app-title {
+    font-size: 2.4rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+}
+
 .app-subtitle { color: #6b7280; font-size: 0.95rem; }
-.tab-nav { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 12px !important; padding: 4px !important; }
-.tab-nav button { border-radius: 8px !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.85rem !important; color: #6b7280 !important; padding: 8px 14px !important; border: none !important; background: transparent !important; transition: all 0.2s ease !important; }
-.tab-nav button.selected { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; color: #fff !important; }
-.gr-textbox, textarea, input[type="text"] { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.9rem !important; padding: 12px 14px !important; }
-textarea:focus, input[type="text"]:focus { border-color: #7c3aed !important; outline: none !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important; }
-label span { color: #9ca3af !important; font-size: 0.8rem !important; font-weight: 500 !important; letter-spacing: 0.5px !important; text-transform: uppercase !important; }
-button.primary { background: linear-gradient(135deg, #7c3aed, #2563eb) !important; border: none !important; border-radius: 10px !important; color: #fff !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 600 !important; font-size: 0.9rem !important; padding: 12px 24px !important; cursor: pointer !important; }
-button.secondary { background: #1e1e2e !important; border: 1px solid #2d2d3d !important; border-radius: 10px !important; color: #9ca3af !important; font-family: 'Space Grotesk', sans-serif !important; font-weight: 500 !important; font-size: 0.9rem !important; }
-.gr-markdown, .prose { background: #111118 !important; border: 1px solid #1e1e2e !important; border-radius: 10px !important; padding: 16px !important; color: #e2e8f0 !important; font-family: 'Space Grotesk', sans-serif !important; font-size: 0.92rem !important; line-height: 1.7 !important; min-height: 80px; }
+
+.tab-nav {
+    background: #111118 !important;
+    border: 1px solid #1e1e2e !important;
+    border-radius: 12px !important;
+    padding: 4px !important;
+}
+
+.tab-nav button {
+    border-radius: 8px !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 0.85rem !important;
+    color: #6b7280 !important;
+    padding: 8px 14px !important;
+    border: none !important;
+    background: transparent !important;
+    transition: all 0.2s ease !important;
+}
+
+.tab-nav button.selected {
+    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
+    color: #fff !important;
+}
+
+/* ── Fix: textarea and input padding so text isn't hidden behind left edge ── */
+.gr-textbox, textarea, input[type="text"] {
+    background: #111118 !important;
+    border: 1px solid #1e1e2e !important;
+    border-radius: 10px !important;
+    color: #e2e8f0 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 0.9rem !important;
+    padding: 12px 16px 12px 16px !important;
+}
+
+textarea:focus, input[type="text"]:focus {
+    border-color: #7c3aed !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important;
+}
+
+label span {
+    color: #9ca3af !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+}
+
+button.primary {
+    background: linear-gradient(135deg, #7c3aed, #2563eb) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    color: #fff !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    padding: 12px 24px !important;
+    cursor: pointer !important;
+}
+
+button.secondary {
+    background: #1e1e2e !important;
+    border: 1px solid #2d2d3d !important;
+    border-radius: 10px !important;
+    color: #9ca3af !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 0.9rem !important;
+}
+
+/* ── Fix: output markdown box left padding ── */
+.gr-markdown, .prose {
+    background: #111118 !important;
+    border: 1px solid #1e1e2e !important;
+    border-radius: 10px !important;
+    padding: 16px 16px 16px 20px !important;
+    color: #e2e8f0 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-size: 0.92rem !important;
+    line-height: 1.7 !important;
+    min-height: 80px;
+    overflow: visible !important;
+}
+
+/* ── Fix: ensure tab content panels don't clip ── */
+.tabitem { overflow: visible !important; padding: 8px 0 !important; }
 """
 
 # ── UI ────────────────────────────────────────────────────────────────────────
-with gr.Blocks(css=css, title="🎓 AI LMS Assistant") as demo:
+with gr.Blocks(css=css, title="🎓 AI Assistant") as demo:
 
     gr.HTML("""
     <div class="app-header">
-        <div class="app-title">🎓 AI LMS Assistant</div>
+        <div class="app-title">🎓 AI Assistant</div>
         <div class="app-subtitle">5 powerful AI tools — sentiment · summarization · Q&A · translation · emotion</div>
     </div>
     """)
